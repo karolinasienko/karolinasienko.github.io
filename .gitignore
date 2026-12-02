@@ -1,2 +1,7 @@
 /.quarto/
 **/*.quarto_ipynb
+
+
+# Data
+posts/eds223-final/data/*
+posts/eds220-final/data/*

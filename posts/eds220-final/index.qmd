@@ -1,0 +1,533 @@
+---
+title: "Mapping Wildfire Inequality"
+description: "Geospatial & environmental justice analysis of the 2025 Eaton and Palisades fires"
+date: 12-2-2026
+categories: [Python, MEDS, Geospatial Analysis, Environmental Justice]
+bibliography: references.bib
+citation:
+    url: https://karolinasienko.github.io/posts/eds220-final/
+image: /images/la_fire3.webp
+execute:
+  freeze: true
+  eval: true
+  warning: false
+  message: false
+code-fold: true
+---
+
+![The Eaton and Palisades Fires. [@freese_goss_fires]](../../images/la_fire2.jpeg){fig-alt="Photo of LA fires" width="70%"}
+
+The complete analysis notebooks with additional data exploration and detailed outputs are housed in the [GitHub repository](https://github.com/karolinasienko/eaton-palisades-fires-analysis) for this project.
+
+
+# About
+
+The Eaton and Palisades fires started on January 7, 2025 in Los Angeles County and burned more than 38,000 acres of land. They killed a total of 28 people, destroyed more than 16,000 structures, and displaced thousands of households [@caloes_la_fires].
+
+
+A useful tool for monitoring wildfire impacts is false color imagery which uses satellite data from instruments like Landsat. It works by assigning infrared bands to visible colors, allowing these images to reveal patterns in vegetation health, burn severity, and the extent of wildfire damage that the human eye and standard true-color cameras cannot see. This allows researchers and land managers to evaluate post-fire conditions, monitor vegetation recovery, and identify areas that may require restoration.
+
+This analysis contains two parts. The first is a false color image analysis that visualizes the fire scars and perimeters using Landsat 8 satellite imagery data. The second part is focused on environmental justice and examines the sociodemographic characteristics of fire-affected communities, specifically the minority population percentile rankings in these communities.
+
+# Highlights
+
+*False Color Analysis*:
+
+* Exploring wildfire perimeter vector data with `pandas` and `geopandas`
+* Exploring and wrangling raster data stored in a netCDF file using `xarray` and `rioxarray`
+* Restoring CRS information to enable geospatial analysis using `rioxarray`
+* Creating and customizing true and false color image maps to visualize fire scars with `matplotlib`
+
+*Environmental Justice Analysis*:
+
+* Spatially joining datasets to find census tracts intersecting the fire perimeters using `gpd.sjoin()`
+* Geometric clipping with `gpd.clip()` to isolate census tracts within the fire perimeters
+* Creating maps to visualize socioeconomic disparities across both fire areas
+* Analyzing environmental justice metrics to understand communities affected by the fires 
+
+
+# Data
+
+**Fire Perimeter Data**
+
+Data for the fire perimeters was retrieved from the @lacounty_egis_map, which was pulled from CAL FIRE's Historical Fire Perimeter Dataset. It was downloaded as two separate shapefiles, one for each fire.
+
+**Landsat 8 Data**
+
+Satellite imagery data was retrieved from @microsoft_planetary_landsat and clipped to an area surrounding the fire perimeters. This data should be used for visualization and educational purposes only, and was downloaded from the course's shared Google Drive.
+
+
+**Environmental Justice Index (EJI) Data**
+
+The data was retrieved from the EJI tool produced by the Centers for Disease Control and Prevention and the @atsdr_eji_data. We use 2024 data specific to California. It measures the cumulative impacts of environmental burden on human health and health equity, and this analysis specifically focuses on the social vulnerability variables.
+
+None of the datasets are included in the repository. The fire perimeter and EJI data is accessible through the links in the References section, and the Landsat data can be accessed through the EDS 220 course shared Google Drive.
+
+
+# Part 1: False Color Visualization of the Eaton and Palisades Fires
+
+
+## Analysis
+
+### Load libraries
+Before starting the analysis, we have to load the necessary libraries.
+```{python}
+# Import libraries  
+import os
+         
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+
+import matplotlib.pyplot as plt
+
+import xarray as xr 
+import rioxarray as rio
+```
+
+### Load data
+
+Now, we can load in the fire perimeters and Landsat data.
+```{python}
+# Load in the fire perimeter data
+eaton = gpd.read_file(os.path.join('data',
+                                    'Eaton_Perimeter', 
+                                    'Eaton_Perimeter_20250121.shp'))
+palisades = gpd.read_file(os.path.join('data',
+                                       'Palisades_Perimeter', 
+                                       'Palisades_Perimieter_20250121.shp'))
+# Load in Landsat data
+landsat = xr.open_dataset('data/landsat8-2025-02-23-palisades-eaton.nc')
+```
+
+
+### Data exploration
+
+#### Fire perimeter data
+The `.head()` method from `pandas` allows us to glimpse the first few rows of a dataframe. In the case of the fire perimeter data, each dataframe only has one row with information on the respective fire's perimeter.
+
+```{python}
+# Glimpse the Eaton fire perimeter dataset
+eaton.head()
+```
+
+```{python}
+# Glimpse the Palisades fire perimeter dataset
+palisades.head()
+```
+
+Before plotting geospatial data, it's important to note the coordinate reference system (CRS) used. We can find this out by using the `.crs` attribute from `geopandas`.
+
+```{python}
+# Get the CRS
+print(eaton.crs)
+```
+
+```{python}
+# Get the CRS
+print(palisades.crs)
+```
+
+Both datasets use EPSG:4269 (North American Datum 1983), a 2D geographic CRS used across North America.
+
+
+#### Landsat data
+
+Glimpsing the Landsat data with `.head()` provides important information on its dimensions, coordinates, and data variables.
+
+The dataset spans 1418 × 2742 pixels at a 30m resolution and contains five spectral bands: red, green, blue, near-infrared (`nir08`), shortwave infrared (`swir22`) It also uses EPSG:32611, a 2D projected CRS that uses the World Geodetic System 1984 (WGS 84) datum and the Universal Transverse Mercator (UTM) projection for zone 11 in the Northern Hemisphere.
+
+```{python}
+# Glimpse the Landsat dataset
+landsat.head()
+```
+
+
+### Restoring geospatial information
+
+Before we can perform spatial operations, we need to verify and restore the CRS information. Python does not see this as a geospatial object because the CRS information only exists in the file within the `spatial_ref` variable. We can recover the geospatial information by by accessing the `spatial_ref.crs_wkt` attribute of the dataset and using `rio.write_crs()`.
+
+```{python}
+# Recover the geospatial information from spatial_ref
+landsat = landsat.rio.write_crs(landsat.spatial_ref.crs_wkt)
+```
+
+
+
+### True color image
+
+Now that the geospatial information has been restored, we can plot the true color image from the Landsat data.
+
+```{python}
+# Plot the selected bands for true color image
+landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow()
+
+plt.show()
+```
+
+Uh oh! We got a blank plot because we forgot to adjust the scale used for plotting the bands to get a true color image. This can be fixed by setting `robust=True` within `.imshow()`. We also replace any NaN values with zeroes to resolve a `RuntimeWarning`.
+
+```{python}
+# Replace landsat nan values with zeroes
+landsat = landsat.fillna(value=0)
+
+# Plot true color image again, without warnings
+fig, ax = plt.subplots(figsize=(10,5))
+
+landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow(robust=True)
+
+# Relabel the axes and title
+plt.xlabel('x-Coordinate Projection (meter)')
+plt.ylabel('y-Coordinate Projection (meter)')
+plt.title('Eaton and Palisades Fire Scars in True Color Imagery')
+
+plt.show()
+```
+
+### False color image and fire perimeters
+
+To make the burn scars from the fires more visible to the human eye, we can create a false color image by plotting the shortwave infrared, near-infrared, and red variables. We can also plot the fire perimeter data on top to outline the extent of the fires, but before doing so, we need to ensure the coordinate reference systems of all datasets match. This can be done with using `.to_crs()` from `geopandas`.
+
+```{python}
+# Change fire perimeter CRS to match Landsat CRS
+eaton = eaton.to_crs(landsat.rio.crs)
+palisades = palisades.to_crs(landsat.rio.crs)
+```
+
+Now that the datasets share the same CRS, everything can be plotted.
+
+```{python}
+# Find max coordinates of fire polygons to add fire names as text annotations
+eaton_max_coord = eaton.geometry.get_coordinates().max()
+palisades_max_coord = palisades.geometry.get_coordinates().max()
+
+# Add max coordinates to iterable list
+max_x = [eaton_max_coord.iloc[0], palisades_max_coord.iloc[0]]
+max_y = [eaton_max_coord.iloc[1], palisades_max_coord.iloc[1]]
+
+
+# Plot false color image
+fig, ax = plt.subplots(figsize=(10,5))
+
+# Select certain bands to concert to a DataArray to plot
+landsat[['swir22', 'nir08', 'red']].to_dataarray().plot.imshow(ax=ax, robust=True)
+
+# Plot just the boundaries of the perimeter polygons
+eaton.boundary.plot(ax=ax, color='red', linewidth=0.8, label = 'Eaton Fire')
+palisades.boundary.plot(ax=ax, color='blue', linewidth=0.8, label = 'Palisades Fire')
+
+# Relabel the axes and title
+plt.xlabel('x-Coordinate Projection (meter)')
+plt.ylabel('y-Coordinate Projection (meter)')
+plt.title('Eaton and Palisades Fire Scars and Perimeters (January 2021)')
+
+# Add a legend
+plt.legend()
+
+# Join datasets to then add fire names as text annotations
+fires = pd.concat([eaton, palisades])
+
+for x, y, name in zip(max_x, max_y, fires['FIRE_NAME']):
+    ax.text(x,y-6000,name, fontsize=10, ha='left', color='white', fontweight='bold')
+
+plt.show()
+```
+
+## Conclusion
+
+### Figure description
+
+In the above map, the Palisades fire scar is visible on the left with its perimeter outlined in blue, while the Eaton fire scar is on the right with its perimeter outlined in red. False color imagery is being used to show the stark contrast between newly burned land and healthy vegetation. The newly burned land reflects shortwave infrared light (`swir22`) and appears red, while plants reflect near infrared light (`nir08`), causing vegetated areas to appear bright green. This contrast makes the fire scars extra visible in the surrounding unaffected areas, and they are outlined relatively accurately with the fire perimeters.
+
+
+
+# Part 2: Environmental Justice Analysis
+
+The EJI download comes with a data dictionary describing every variable. The first letters of each column name tell you what kind of value it holds. 
+
+## Analysis
+
+### Load libraries
+
+In addition to the libraries used in the previous analysis, `matplotlib.pyplot.Patch` is used to create custom legend symbols for the map and `contextily` is used to retrieve internet map tiles and add a basemap to plots.
+
+```{python}
+from matplotlib.patches import Patch
+import contextily as ctx
+```
+
+### Load data
+
+To begin, we load our EJI data. The same fire perimeters data from the previous analysis will be used as well.
+
+```{python}
+# Load EJI census tract data
+eji_data = gpd.read_file(os.path.join('data',
+                                      'EJI_2024_California',
+                                      'EJI_2024_California.gdb')
+                                    )
+```
+
+### Data exploration
+
+The `.head()` method can be used again to glimpse the first few rows of the dataframe. Each row represents a census tract and and the columns describe characteristics of that tract.
+
+```{python}
+# Glimpse first few rows of dataframe
+eji_data.head()
+```
+
+
+### Polygon intersection 
+
+The goal for this social dimensions analysis is to visualize which communities from Palisades and Eaton were impacted by the fires. This can be done by finding the census tracts that intersect with the fire perimeters.
+
+#### Check and update CRS
+
+As before, when working with multiple geospatial datasets, we need to ensure their coordinate reference systems match. We do so by using `.to_crs()`.
+
+```{python}
+# Update crs to match
+eji_4269 = eji_data.to_crs(palisades.crs)
+```
+
+#### Census tracts that intersect the fire perimeters
+
+Now that all datasets share the same CRS, we can spatially join each of the fire perimeters with the EJI data using `.sjoin()` and plot the census tracts that intersect each fire perimeter.
+
+```{python}
+# Find census tracts intersecting fire perimeters
+eji_palisades = gpd.sjoin(eji_4269, palisades)
+eji_eaton = gpd.sjoin(eji_4269, eaton)
+```
+
+```{python}
+# Initialize side-by-side plots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 8))
+
+# Add census tracts of the burn area
+eji_palisades.plot(ax=ax1, 
+                   color='lightblue', 
+                   edgecolor='darkblue', 
+                   linewidth=0.5, 
+                   alpha=0.6, 
+                   label='Census tracts')
+
+# Add fire perimeter
+palisades.plot(ax=ax1, 
+               color='red', 
+               alpha = 0.4, 
+               edgecolor='darkred', 
+               linewidth=2, 
+               label='Eaton perimeter')
+
+#ax1.set_title('Palisades', fontsize=20, pad=15, y=1.0)
+ax1.axis('off')
+
+# Add census tracts of the burn area
+eji_eaton.plot(ax=ax2, 
+                   color='lightblue', 
+                   edgecolor='darkblue', 
+                   linewidth=0.5, 
+                   alpha=0.6, 
+                   label='Census tracts')
+
+# Add fire perimeter
+eaton.plot(ax=ax2, 
+               color='red', 
+               alpha = 0.4, 
+               edgecolor='darkred', 
+               linewidth=2, 
+               label='Eaton perimeter')
+
+#ax2.set_title('Eaton', fontsize=20, pad=15, y=1.0)
+ax2.axis('off')
+
+
+# Add legends
+plot_scale_palisades = [Patch(facecolor='lightblue', 
+                    edgecolor='steelblue',
+                    label='Palisades census tracts'),
+              Patch(facecolor='red', 
+                    edgecolor= 'darkred',
+                    label='Palisades fire area')]
+
+plot_scale_eaton = [Patch(facecolor='lightblue', 
+                    edgecolor='steelblue',
+                    label='Eaton census tracts'),
+              Patch(facecolor='red', 
+                    edgecolor= 'darkred',
+                    label='Eaton fire area')]
+
+ax1.legend(handles = plot_scale_palisades, bbox_to_anchor=(0.6, 1.15))
+ax2.legend(handles = plot_scale_eaton, bbox_to_anchor=(0.95, 1.6))
+
+fig.text(0.3, 0.73, 'Palisades', fontsize=15, ha='center')
+fig.text(0.73, 0.73, 'Eaton', fontsize=15, ha='center')
+
+# Add overall title
+fig.suptitle('Census tracts overlapping the fire burn areas', fontsize=20, y=0.85)
+
+plt.show()
+```
+
+### Polygon clipping
+
+Since the fires didn't spread across the entirety of the Palisades or Eaton, we have to clip the census tracts to the fire perimeters with the `.clip()` method. Then, we can visualize the clipped census tracts. 
+
+```{python}
+# Clip EJI data to exact fire boundaries
+eji_palisades_clip = gpd.clip(eji_palisades, palisades)
+eji_eaton_clip = gpd.clip(eji_eaton, eaton)
+```
+
+```{python}
+# Initialize side-by-side plots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 8))
+
+# Add clipped census tracts of the burn area
+eji_palisades_clip.plot(ax=ax1, 
+                   color='lightblue', 
+                   edgecolor='darkblue', 
+                   linewidth=0.5, 
+                   alpha=0.6, 
+                   label='Census tracts')
+
+# Add fire perimeter
+palisades.plot(ax=ax1, 
+               color='red', 
+               alpha = 0.4, 
+               edgecolor='darkred', 
+               linewidth=2, 
+               label='Eaton perimeter')
+
+# Turning off axes
+ax1.axis('off')
+
+# Add clipped census tracts of the burn area
+eji_eaton_clip.plot(ax=ax2, 
+                   color='lightblue', 
+                   edgecolor='darkblue', 
+                   linewidth=0.5, 
+                   alpha=0.6, 
+                   label='Census tracts')
+
+# Add fire perimeter
+eaton.plot(ax=ax2, 
+               color='red', 
+               alpha = 0.4, 
+               edgecolor='darkred', 
+               linewidth=2, 
+               label='Eaton perimeter')
+
+# Turning off axes
+ax2.axis('off')
+
+# Add legends
+plot_scale_palisades = [Patch(facecolor='lightblue', 
+                    edgecolor='steelblue',
+                    label='Palisades census tracts'),
+              Patch(facecolor='red', 
+                    edgecolor= 'darkred',
+                    label='Palisades fire area')]
+
+plot_scale_eaton = [Patch(facecolor='lightblue', 
+                    edgecolor='steelblue',
+                    label='Eaton census tracts'),
+              Patch(facecolor='red', 
+                    edgecolor= 'darkred',
+                    label='Eaton fire area')]
+
+ax1.legend(handles = plot_scale_palisades, bbox_to_anchor=(0.6, 1.25))
+ax2.legend(handles = plot_scale_eaton, bbox_to_anchor=(0.95, 1.3))
+
+# Add map titles
+fig.text(0.3, 0.73, 'Palisades', fontsize=15, ha='center')
+fig.text(0.73, 0.73, 'Eaton', fontsize=15, ha='center')
+
+# Add overall title
+fig.suptitle('Census tracts clipped to the fire burn areas', fontsize=20, y=0.85)
+
+plt.show()
+```
+
+### Visualizing minority populations affected by the fires
+
+The Environmental Justice Index contains percentile rankings for demographic characteristics. Here, we examine and plot `EPL_MINRTY`, the variable that represents the percentile rank of minority population (people of color) - a measure of racial and ethnic composition relative to other California communities.
+
+```{python}
+# Reassign clipped census tracts
+palisades_tracts = eji_palisades_clip
+eaton_tracts = eji_eaton_clip
+
+# Initialize side-by-side plots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 8))
+
+# Look at percentile rank of minority population
+eji_variable = 'EPL_MINRTY'
+
+# Perentiles for legend range
+vmin = 0
+vmax = 100
+
+palisades_tracts[eji_variable] = palisades_tracts[eji_variable]*100
+eaton_tracts[eji_variable] = eaton_tracts[eji_variable]*100
+
+# Plot Palisades census tracts
+palisades_tracts.plot(
+    column=eji_variable,
+    vmin=vmin, vmax=vmax,
+    cmap='viridis_r',
+    legend=False,
+    ax=ax1,
+    edgecolor='black',
+    linewidth=0.5
+)
+ax1.set_title('Minority Population (Palisades)', fontsize=15)
+ax1.axis('off')
+
+# Plot Eaton census tracts
+eaton_tracts.plot(
+    column=eji_variable,
+    vmin=vmin, vmax=vmax,
+    cmap='viridis_r',
+    legend=False,
+    ax=ax2,
+    edgecolor='black',
+    linewidth=0.5
+)
+ax2.set_title('Minority Population (Eaton)', fontsize=15)
+ax2.axis('off')
+
+# Add basemaps using contextily
+ctx.add_basemap(ax1, crs = palisades.crs, source=ctx.providers.Esri.WorldStreetMap)
+ctx.add_basemap(ax2, crs = eaton.crs, source=ctx.providers.Esri.WorldStreetMap)
+
+# Add overall title
+fig.suptitle('Percentile Rank of Minority Population - Fire Areas Comparison', fontsize=20, y=0.85)
+
+# Add shared colorbar at the bottom
+cmap = plt.get_cmap("viridis_r")
+sm = plt.cm.ScalarMappable(norm=plt.Normalize(vmin=vmin, vmax=vmax), cmap=cmap)
+cbar_ax = fig.add_axes([0.25, 0.08, 0.5, 0.02])  # [left, bottom, width, height]
+cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
+cbar.set_label("Percentile Rank (0-100)", fontsize=12)
+
+plt.show()
+```
+
+## Conclusion
+
+### Figure description
+
+The maps suggest that census tracts within the Eaton fire area had relatively higher minority population rankings than those within the Palisades fire area. Minority population percentile rankings in the Palisades fire area range from the 0th to the 50th percentile. In contrast, percentile rankings in the Eaton fire area range from the 40th to the 90th percentile, indicating that these census tracts generally have a larger minority population relative to the statewide distribution than those in the Palisades fire area.
+
+This highlights the demographic difference between the two fire areas, with the coastal Palisades comprising of generally whiter, more affluent communities compared to Eaton. These differences provide context for examining the environmental justice implications of wildfire impacts.
+
+### Implications
+
+Marginalized populations like low-income communities and people of color face disproportionate exposure, health effects, insurance coverage, and recovery barriers after wildfires [@davies2018unequal]. As wildfires become more prevalent in, researching and determining the sociodemographic and socioeconomic spread of fire-affected areas is an important first step in creating more environmentally just and resilient communities.
+
+## Acknowledgments
+
+This code is based on exercises from [Carmen Galaz-García](https://github.com/carmengg) for EDS220: Working with Environmental Data [@galazgarcia2025eds220].

@@ -1,0 +1,628 @@
+---
+title: "Mapping the West Coast's Aquaculture Potential"
+description: "A geospatial analysis of potential sites for oyster and lobster farming along the U.S. West Coast"
+date: 11-26-2026
+categories: [R, MEDS, Geospatial Analysis, Marine Science]
+bibliography: references.bib
+citation:
+    url: https://karolinasienko.github.io/posts/eds223-final/
+image: /images/oyster-farm.avif
+execute:
+  freeze: true
+  eval: true
+  warning: false
+  message: false
+---
+
+## Introduction
+
+### Background
+
+Marine aquaculture could help meet the growing global food demand as the more sustainable protein option compared to land-based meat production [@hall2011]. @gentry2017 explored the global potential for marine aquaculture while accounting for various constraints, such as ship traffic, dissolved oxygen, and bottom depth. Their findings suggest that seafood demand could be met using less than 0.015% of the ocean's surface area.
+
+This analysis determines the potential for marine aquaculture along the West Coast of the U.S. by evaluating which Exclusive Economic Zones (EEZ) are best suitable for oyster and California spiny lobster farming.
+
+### Research Questions
+Using geospatial analysis of satellite-derived sea surface temperature and bathymetry data, we address the following question:
+
+*Which EEZs on the West Coast are most suitable for oyster and lobster aquaculture and what is the total suitable area in each zone?*
+
+
+## Data and Methods
+
+### Data Sources
+
+**Suitable Growing Conditions for Marine Life**\
+This analysis focuses on suitable growing conditions for oysters and California spiny lobster. Information on species depth and temperature requirements was found on [SeaLifeBase](https://www.sealifebase.ca/search.php).
+
+
+**Sea Surface Temperature**\
+We used average annual sea surface temperature (SST) from 2008-2012 to characterize the average SST within the region. The data we worked with was originally from [NOAA’s 5km Daily Global Satellite Sea Surface Temperature Anomaly v3.1](https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta.php).
+
+
+**Bathymetry**\
+To characterize the depth of the ocean we used the [General Bathymetric Chart of the Oceans (GEBCO)](https://www.gebco.net/data-products/gridded-bathymetry-data#area).
+
+
+**Exclusive Economic Zones (EEZ)**\
+We designated maritime boundaries using EEZs off of the west coast of US from [Marineregions.org](https://www.marineregions.org/eez.php).
+
+
+
+### Load Required Packages
+This analysis uses the following R packages for geospatial data processing and visualization:
+
+* `tidyverse` - Data maipulation and visualization
+* `sf` - Spatial vector data handling
+* `terra` - Raster data processing
+* `tmap` - Thematic mapping
+* `kableExtra` - Table formatting
+
+
+```{r setup}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+
+# Load required packages
+library(tidyverse)
+library(sf)
+library(terra)
+library(tmap)
+library(kableExtra)
+```
+
+
+### Prepare Data
+To start, we need to load in and prepare all necessary data by combining the SST rasters into one raster stack.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+#| results: hide
+
+# Load sea surface temperature data
+sst_2008 <- rast("data/average_annual_sst_2008.tif")
+sst_2009 <- rast("data/average_annual_sst_2009.tif")
+sst_2010 <- rast("data/average_annual_sst_2010.tif")
+sst_2011 <- rast("data/average_annual_sst_2011.tif")
+sst_2012 <- rast("data/average_annual_sst_2012.tif")
+
+
+# Load ocean depth data
+depth <- rast("data/depth.tif")
+# Load EEZ data
+eez <- st_read("data/wc_regions_clean.shp")
+# Combining SST rasters into a raster stack
+sst_stack <- c(sst_2008, sst_2009, sst_2010, sst_2011, sst_2012) # raster
+```
+
+
+### Process Data
+
+We need to process the SST and depth data so that they can be combined. They each have different resolutions, extents, and positions, so we need to make these all match.
+
+**Step 1: Calculate Average SST (2008-2012)**
+
+Average the SST across the five years (2008-2012) to create a baseline for identifying suitable temperatures.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Average SST from 2008-2012 and convert from Kelvin to C
+avg_sst <- mean(sst_stack, na.rm = TRUE)
+```
+
+**Step 2: Convert SST from Kelvin to Celsius**
+
+The NOAA SST data is provided in degrees Kelvin. For easier interpretation and to match species requirement data (which uses Celsius), we convert to degrees Celsius by subtracting 273.15.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+avg_sst_C <- avg_sst - 273.15
+```
+
+**Step 3: Align Depth Data with SST**
+
+In order to combine the temperature and depth rasters, their spatial properties (resolution, extent, and position) need to be the same. To do so, we resample the depth data to match the SST raster stack.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Resample depth to match res and extent of SST
+depth_resampled <- resample(depth, avg_sst_C, method = 'bilinear')
+```
+
+
+
+### Verify Resolution, CRS, and Extent Match
+Before doing any analysis, we need to ensure that all datasets share the same resolution, coordinate reference system (CRS), and extent. Spatial operations will fail if these don't match.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+#| results: hide
+# Checking and converting depth to match SST resolution, extent, and CRS
+if (all(res(avg_sst_C) == res(depth_resampled))) {
+  print("The resolutions match!")
+} else {
+  warning("Update resolutions to match!")
+  res(depth_resampled) <- res(avg_sst_C)
+}
+
+if (ext(avg_sst_C) == ext(depth_resampled)) {
+  print("The extents match!")
+} else {
+  warning("Update extents to match!")
+  ext(depth_resampled) <- ext(avg_sst_C)
+}
+
+if (crs(depth_resampled) == crs(avg_sst_C)) {
+  print("The coordinate reference systems match!")
+} else {
+  warning("Update coordinate reference systems to match!")
+  crs(depth_resampled) <- crs(avg_sst_C)
+}
+```
+
+## Analysis
+
+### Species Suitability
+
+#### Oysters
+
+##### Mapping Suitability
+
+Based on data from SeaLifeBase [@sealifebase], oysters require:
+
+- **Sea surface temperature**: 11-30 deg C
+
+- **Depth**: 0-70 m below sea level
+
+description & code for suitability mapping
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# --- Find suitable locations
+  # Reclassifying SST and depth data into suitable locations
+  # SST reclassification matrix
+rcl_sst <- matrix(
+  c(-Inf, 11, 0,
+    11, 30, 1,
+    30, Inf, 0
+  ),
+    ncol = 3,
+    byrow = TRUE
+)
+
+# Reclassifying sst
+sst_zones <- classify(avg_sst_C, rcl = rcl_sst)
+
+# Depth reclassification matrix
+rcl_depth <- matrix(
+  c(-Inf, -70, 0,
+    -70, 0, 1,
+    0, Inf, 0
+  ),
+    ncol = 3,
+    byrow = TRUE
+)
+
+# Reclassifying depth
+depth_zones <- classify(depth_resampled, rcl = rcl_depth)
+
+# --- Finding locations that satisfy both SST and depth conditions
+# Adding oyster zone rasters
+sst_depth_zones <- c(sst_zones, depth_zones)
+
+# Finding locations that satisfy both SST and depth conditions
+suitable_locs <- lapp(sst_depth_zones, function(sst, depth) sst * depth)
+
+# --- Determine the total suitable area within each EEZ
+# Making EEZ crs equal oyster_suitability CRS
+sf::st_crs(eez) <- terra::crs(suitable_locs)
+
+# Converting sf object to terra SpatVector
+eez_vect <- terra::vect(eez)
+
+# Rasterizing EEZ data
+eez_raster <- rasterize(eez_vect, suitable_locs, field = 'rgn_id')
+
+# Calculating area of each cell
+cell_sizes <- cellSize(suitable_locs, unit = "km", mask = TRUE)
+
+# Making sure only cells classified as 1 contribute to area totals
+suitable_area <- mask(cell_sizes, suitable_locs, maskvalues = 0)
+
+# Selecting suitable raster cells that fall within each EEZs region
+suitable_area_by_eez <- zonal(
+  suitable_area,
+  eez_raster,
+  fun = 'sum',
+  na.rm = TRUE
+)
+
+# --- Mapping EEZ regions colored by amount of suitable area
+# Converting zonal results to a data frame
+suitable_area_df <- as_tibble(suitable_area_by_eez)
+
+# Joining suitable area to EEZ polygons
+eez_map <- left_join(eez, suitable_area_df, by = "rgn_id")
+
+# Creating map
+tm_shape(eez_map) +
+  tm_basemap("OpenStreetMap") +
+  tm_fill(
+    fill = "area",
+    fill.legend = tm_legend(title = "Suitable Area (km^2)")
+  ) +
+  tmap_options(component.autoscale = FALSE) +
+  tm_borders(lwd = .8) +
+  tm_title(paste(
+    "Suitable Oyster Habitats by West Coast EEZ"), 
+    size = 1
+    ) +
+  tm_scalebar(stack = "vertical", 
+              text.size = .5, 
+              position = c("bottom", "left")) +
+  tm_compass(position = c("top", "right")) +
+  tm_layout(legend.outside = TRUE,
+            legend.outside.posiiton = "right",
+            frame = FALSE)
+```
+
+
+##### Determining the Most Suitable EEZ
+
+The table below displays the calculated suitable area for oyster aquaculture in each EEZ. Central California has the largest amount of suitable area compared to the other four zones, with a total of 4,373.56 km$^2$. Northern California has the lowest amount of area with a total of 323.91 km$^2$.
+
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Creating new dataframe with relevant columns for table
+suitable_area_table <- eez_map |> 
+  st_drop_geometry() |> 
+  select(rgn, area)
+
+# Display EEZ regions in table
+kable(suitable_area_table,
+      caption = "Suitable Area per EEZ for Oyster Aquaculture",
+      col.names = c("Region", "Suitable Area (km²)"),
+      digits = 2) |> 
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
+
+
+#### California Spiny Lobster
+
+##### Mapping Suitability
+
+Based on data from SeaLifeBase [@sealifebase], California spiny lobsters require:
+
+- **Sea surface temperature**: 10-21 deg C
+
+- **Depth**: 0-150 m below sea level
+
+description & code for suitability mapping
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# --- Find suitable locations
+# Reclassifying SST and depth data into suitable locations
+# SST reclassification matrix
+rcl_sst <- matrix(
+  c(-Inf, 10, 0,
+    10, 21, 1,
+    21, Inf, 0
+  ),
+    ncol = 3,
+    byrow = TRUE
+)
+
+# Reclassifying sst
+sst_zones <- classify(avg_sst_C, rcl = rcl_sst)
+
+# Depth reclassification matrix
+rcl_depth <- matrix(
+  c(-Inf, -150, 0, # should max_depth be negative?
+    -150, 0, 1,
+    0, Inf, 0
+  ),
+    ncol = 3,
+    byrow = TRUE
+)
+
+# Reclassifying depth
+depth_zones <- classify(depth_resampled, rcl = rcl_depth)
+
+# --- Finding locations that satisfy both SST and depth conditions
+# Adding oyster zone rasters
+sst_depth_zones <- c(sst_zones, depth_zones)
+
+# Finding locations that satisfy both SST and depth conditions
+suitable_locs <- lapp(sst_depth_zones, function(sst, depth) sst * depth)
+
+# --- Determine the total suitable area within each EEZ
+# Making EEZ crs equal oyster_suitability CRS
+sf::st_crs(eez) <- terra::crs(suitable_locs)
+
+# Converting sf object to terra SpatVector
+eez_vect <- terra::vect(eez)
+
+# Rasterizing EEZ data
+eez_raster <- rasterize(eez_vect, suitable_locs, field = 'rgn_id')
+
+# Calculating area of each cell
+cell_sizes <- cellSize(suitable_locs, unit = "km", mask = TRUE)
+
+# Making sure only cells classified as 1 contribute to area totals
+suitable_area <- mask(cell_sizes, suitable_locs, maskvalues = 0)
+
+# Selecting suitable raster cells that fall within each EEZs region
+suitable_area_by_eez <- zonal(
+  suitable_area,
+  eez_raster,
+  fun = 'sum',
+  na.rm = TRUE
+)
+
+# --- Mapping EEZ regions colored by amount of suitable area
+# Converting zonal results to a data frame
+suitable_area_df <- as_tibble(suitable_area_by_eez)
+
+# Joining suitable area to EEZ polygons
+eez_map <- left_join(eez, suitable_area_df, by = "rgn_id")
+
+# Creating map
+tm_shape(eez_map) +
+  tm_basemap("OpenStreetMap") +
+  tm_fill(
+    fill = "area",
+    fill.legend = tm_legend(title = "Suitable Area (km^2)")
+  ) +
+  tmap_options(component.autoscale = FALSE) +
+  tm_borders(lwd = .8) +
+  tm_title(paste(
+    "Suitable Lobster Habitats by West Coast EEZ"), 
+    size = 1
+    ) +
+  tm_scalebar(stack = "vertical", 
+              text.size = .5, 
+              position = c("bottom", "left")) +
+  tm_compass(position = c("top", "right")) +
+  tm_layout(legend.outside = TRUE,
+            legend.outside.posiiton = "right",
+            frame = FALSE)
+```
+
+
+
+##### Determining the Most Suitable EEZ
+
+The table below displays the calculated suitable area for lobster aquaculture in each EEZ. Oregon has the largest amount of suitable area compared to the other four zones, with a total of 13,577.82 km$^2$. Northern California has the lowest amount of area with a total of 6,869.86 km$^2$.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Creating new dataframe with relevant columns for table
+suitable_area_table <- eez_map |> 
+  st_drop_geometry() |> 
+  select(rgn, area)
+
+# Display EEZ regions in table
+kable(suitable_area_table,
+      caption = "Suitable Area per EEZ for Lobster Aquaculture",
+      col.names = c("Region", "Suitable Area (km²)"),
+      digits = 2) |> 
+  kable_styling(bootstrap_options = c("striped", "hover"))
+```
+
+
+## Generalizable Workflow -- Reusable Function
+
+The analysis workflow for determining suitable EEZs for oysters and lobsters can be generalized into a function that take species-specific parameters as input. This allows for assessment of aquaculture suitability for any marine species given their temperature and depth requirements.
+
+The function takes the following parameters as input:
+
+* `min_sst`, `max_sst`: Minimum and maximum temperature in degrees Celsius
+
+* `min_depth`, `max_depth`: Minumum and maximum depth in meters (negative values for below sea level -- maximum depth is the largest negative value)
+
+* `species_name`: Species name for labeling outputs
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+suitable_areas <- function(
+  min_sst,
+  max_sst,
+  min_depth,
+  max_depth,
+  species_name
+) {
+
+  # --- Find suitable locations
+  # Reclassifying SST and depth data into suitable locations
+  # SST reclassification matrix
+  rcl_sst <- matrix(
+    c(
+      -Inf, min_sst, 0,
+      min_sst, max_sst, 1,
+      max_sst, Inf, 0
+    ),
+    ncol = 3,
+    byrow = TRUE
+  )
+
+  # Reclassifying sst
+  sst_zones <- classify(avg_sst_C, rcl = rcl_sst)
+
+  # Depth reclassification matrix
+  rcl_depth <- matrix(
+    c(
+      -Inf, max_depth, 0, # should max_depth be negative?
+      max_depth, min_depth, 1,
+      min_depth, Inf, 0
+    ),
+    ncol = 3,
+    byrow = TRUE
+  )
+
+  # Reclassifying depth
+  depth_zones <- classify(depth_resampled, rcl = rcl_depth)
+
+  # --- Finding locations that satisfy both SST and depth conditions
+  # Adding oyster zone rasters
+  sst_depth_zones <- c(sst_zones, depth_zones)
+
+  # Finding locations that satisfy both SST and depth conditions
+  suitable_locs <- lapp(sst_depth_zones, function(sst, depth) sst * depth)
+
+  # --- Determine the total suitable area within each EEZ
+  # Making EEZ crs equal oyster_suitability CRS
+  sf::st_crs(eez) <- terra::crs(suitable_locs)
+
+  # Converting sf object to terra SpatVector
+  eez_vect <- terra::vect(eez)
+
+  # Rasterizing EEZ data
+  eez_raster <- rasterize(eez_vect, suitable_locs, field = 'rgn_id')
+
+  # Calculating area of each cell
+  cell_sizes <- cellSize(suitable_locs, unit = "km", mask = TRUE)
+
+  # Making sure only cells classified as 1 contribute to area totals
+  suitable_area <- mask(cell_sizes, suitable_locs, maskvalues = 0)
+
+  # Selecting suitable raster cells that fall within each EEZs region
+  suitable_area_by_eez <- zonal(
+    suitable_area,
+    eez_raster,
+    fun = 'sum',
+    na.rm = TRUE
+  )
+
+  # --- Mapping EEZ regions colored by amount of suitable area
+  # Converting zonal results to a data frame
+  suitable_area_df <- as_tibble(suitable_area_by_eez)
+
+  # Joining suitable area to EEZ polygons
+  eez_map <- left_join(eez, suitable_area_df, by = "rgn_id")
+
+  # Creating map
+  tm_shape(eez_map) +
+    tm_basemap("OpenStreetMap") +
+    tm_fill(
+      fill = "area",
+      fill.legend = tm_legend(title = "Suitable Area (km^2)")
+    ) +
+    tmap_options(component.autoscale = FALSE) +
+    tm_borders(lwd = .8) +
+    tm_title(paste(
+      "Suitable", 
+      species_name, 
+      "Habitats by West Coast EEZ"), 
+      size = 1
+      ) +
+    tm_scalebar(stack = "vertical",
+                text.size = .5, 
+                position = c("bottom", "left")) +
+    tm_compass(position = c("top", "right")) +
+    tm_layout(legend.outside = TRUE,
+              legend.outside.posiiton = "right",
+              frame = FALSE)
+}
+```
+
+
+### Testing the Function for Oysters:
+
+We can test if the function works by inputting the same SST and depth parameters for oysters as we did previously, and compare the outputted map.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+suitable_areas(11, 30, 0, -70, 'Oyster')
+```
+
+This map is the same as the one we had from mapping oyster suitability, indicating that the function works properly.
+
+### Testing the Function for Lobsters:
+
+We can test if the function works by inputting the same SST and depth parameters for lobsters as we did previously, and compare the outputted map.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+suitable_areas(10, 21, 0, -150, 'Lobster')
+```
+
+This map is the same as the one we had from mapping lobster suitability, indicating that the function works properly.
+
+
+## Discussion and Conclusions
+
+### Main Takeaways
+
+#### Oyster Aquaculture Potential
+
+Oysters have a substantial aquaculture potential on the West Coast, with a total of over 12,500 km$^2$ of suitable habitat across all five EEZs:
+
+* **Oregon**: 1,396.73 km$^2$ - Minimal potential
+* **Northern California**: 323.91 km$^2$ - Smallest amount of suitable area
+* **Central California**: 4,373.56 km$^2$ - Greatest amount of suitable area
+* **Southern California**: 3,329.9 km$^2$ - Moderate potential
+* **Washington**: 3,091.52 km$^2$ - Moderate potential
+
+Three out of five of the regions (Central CA, Southern CA,a and Washington) account for about **86.25%** of all suitable oyster habitat on the West Coast. 
+
+#### California Spiny Lobster Potential
+
+Lobsters have an even more substantial aquaculture potential, with a total of over 48,500 km$^2$ of suitable habitat:
+
+* **Oregon**: 13,577.82 km$^2$ - Greatest amount of suitable area
+* **Northern California**: 6,869.86 km$^2$ - Smallest amount of suitable area
+* **Central California**: 8,987.44 km$^2$ - Moderate potential
+* **Southern California**: 7,324.17 km$^2$ - Moderate potential
+* **Washington**: 11,885.75 km$^2$ - Second highest potential
+
+
+
+#### Comparing Species
+
+Lobsters have almost 4 times the amount of suitable area than that of oysters. While they have a smaller range of suitable temperature than oysters (10-21$^\circ$C compared to oysters' 11-30$^\circ$C), they have a wider range of depth requirement (0-150m below sea level compared to oysters' 0-70m below sea level).
+
+* **Temperature range**: Oysters tolerate a 19$^\circ$C range compared to 11$^\circ$C for lobsters.
+
+* **Depth range**: Oysters can survive up to 70m below sea level, whereas lobsters can survive up to 150m below sea level.
+
+* **Geographic distribution**: Northern California has the least amount of suitable area for both oysters and lobsters. Central California has the greatest potential for marine aquaculture for oysters, while it has moderate potential for lobsters. For lobsters, Oregon has the greatest potential for marine aquaculture, while it has minimal potential for oysters.
+
+
+### Limitations
+
+
+
+### Future Implications
+
+
+
+## GitHub
+The repository containing all of the code and data for this analysis can be found [here](https://github.com/karolinasienko/west-coast-marine-aquaculture).
