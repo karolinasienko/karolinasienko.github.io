@@ -6,7 +6,7 @@ categories: [Python, MEDS, Geospatial Analysis, Environmental Justice]
 bibliography: references.bib
 citation:
     url: https://karolinasienko.github.io/posts/eds220-final/
-image: /images/la_fire3.webp
+image: /images/la_fire_satellite.avif
 execute:
   freeze: true
   eval: true
