@@ -19,8 +19,9 @@ code-fold: true
 
 This analysis on the 2025 Eaton and Palisades fires contains two parts: 
 
-1. **Part 1**: A false color image analysis that visualizes the fire scars and perimeters using Landsat 8 satellite imagery data. 
-2. **Part 2**: Examines the sociodemographic characteristics of fire-affected communities, specifically the minority population percentile rankings in these communities.
+**Part 1**: A false color image analysis that visualizes the fire scars and perimeters using Landsat 8 satellite imagery data. 
+
+**Part 2**: Examines the sociodemographic characteristics of fire-affected communities, specifically the minority population percentile rankings in these communities.
 
 The complete analysis notebooks with additional information can be found at the [GitHub repository](https://github.com/karolinasienko/eaton-palisades-fires-analysis) for this project.
 
@@ -242,8 +243,6 @@ Wildfires and their impact affect communities differently. Factors such as incom
 * Analyzing environmental justice metrics to understand communities affected by the fires 
 
 ## Data
-
-**Environmental Justice Index (EJI) Data**
 
 The data was retrieved from the EJI tool produced by the Centers for Disease Control and Prevention and the @atsdr_eji_data. We use 2024 data specific to California. It measures the cumulative impacts of environmental burden on human health and health equity, and this analysis specifically focuses on the social vulnerability variables.
 
