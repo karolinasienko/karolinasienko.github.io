@@ -12,6 +12,7 @@ execute:
   eval: true
   warning: false
   message: false
+code-fold: true
 ---
 
 ## Introduction
