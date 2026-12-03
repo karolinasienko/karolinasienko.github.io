@@ -17,54 +17,40 @@ code-fold: true
 
 ![The Eaton and Palisades Fires. [@freese_goss_fires]](../../images/la_fire2.jpeg){fig-alt="Photo of LA fires" width="70%"}
 
-The complete analysis notebooks with additional data exploration and detailed outputs are housed in the [GitHub repository](https://github.com/karolinasienko/eaton-palisades-fires-analysis) for this project.
+This analysis on the 2025 Eaton and Palisades fires contains two parts: 
+
+1. **Part 1**: A false color image analysis that visualizes the fire scars and perimeters using Landsat 8 satellite imagery data. 
+2. **Part 2**: Examines the sociodemographic characteristics of fire-affected communities, specifically the minority population percentile rankings in these communities.
+
+The complete analysis notebooks with additional information can be found at the [GitHub repository](https://github.com/karolinasienko/eaton-palisades-fires-analysis) for this project.
 
 
-# About
+# Part 1: False Color Visualization of the Eaton and Palisades Fires
+
+## About
 
 The Eaton and Palisades fires started on January 7, 2025 in Los Angeles County and burned more than 38,000 acres of land. They killed a total of 28 people, destroyed more than 16,000 structures, and displaced thousands of households [@caloes_la_fires].
 
+A useful tool for monitoring wildfire impacts is false color imagery, which uses satellite data from instruments like Landsat. It works by assigning infrared bands to visible colors, allowing these images to reveal patterns in vegetation health, burn severity, and the extent of wildfire damage that the human eye and standard true-color cameras cannot see. This allows researchers and land managers to evaluate post-fire conditions, monitor vegetation recovery, and identify areas that may require restoration.
 
-A useful tool for monitoring wildfire impacts is false color imagery which uses satellite data from instruments like Landsat. It works by assigning infrared bands to visible colors, allowing these images to reveal patterns in vegetation health, burn severity, and the extent of wildfire damage that the human eye and standard true-color cameras cannot see. This allows researchers and land managers to evaluate post-fire conditions, monitor vegetation recovery, and identify areas that may require restoration.
 
-This analysis contains two parts. The first is a false color image analysis that visualizes the fire scars and perimeters using Landsat 8 satellite imagery data. The second part is focused on environmental justice and examines the sociodemographic characteristics of fire-affected communities, specifically the minority population percentile rankings in these communities.
-
-# Highlights
-
-*False Color Analysis*:
+## Highlights
 
 * Exploring wildfire perimeter vector data with `pandas` and `geopandas`
 * Exploring and wrangling raster data stored in a netCDF file using `xarray` and `rioxarray`
 * Restoring CRS information to enable geospatial analysis using `rioxarray`
 * Creating and customizing true and false color image maps to visualize fire scars with `matplotlib`
 
-*Environmental Justice Analysis*:
 
-* Spatially joining datasets to find census tracts intersecting the fire perimeters using `gpd.sjoin()`
-* Geometric clipping with `gpd.clip()` to isolate census tracts within the fire perimeters
-* Creating maps to visualize socioeconomic disparities across both fire areas
-* Analyzing environmental justice metrics to understand communities affected by the fires 
+## Data
 
+This analysis uses two datasets:
 
-# Data
+**Fire Perimeter Data**: Data for the fire perimeters was retrieved from the @lacounty_egis_map, which was pulled from CAL FIRE's Historical Fire Perimeter Dataset. It was downloaded as two separate shapefiles, one for each fire.
 
-**Fire Perimeter Data**
+**Landsat 8 Data**: Satellite imagery data was retrieved from @microsoft_planetary_landsat and clipped to an area surrounding the fire perimeters. This data should be used for visualization and educational purposes only, and was downloaded from the course's shared Google Drive.
 
-Data for the fire perimeters was retrieved from the @lacounty_egis_map, which was pulled from CAL FIRE's Historical Fire Perimeter Dataset. It was downloaded as two separate shapefiles, one for each fire.
-
-**Landsat 8 Data**
-
-Satellite imagery data was retrieved from @microsoft_planetary_landsat and clipped to an area surrounding the fire perimeters. This data should be used for visualization and educational purposes only, and was downloaded from the course's shared Google Drive.
-
-
-**Environmental Justice Index (EJI) Data**
-
-The data was retrieved from the EJI tool produced by the Centers for Disease Control and Prevention and the @atsdr_eji_data. We use 2024 data specific to California. It measures the cumulative impacts of environmental burden on human health and health equity, and this analysis specifically focuses on the social vulnerability variables.
-
-None of the datasets are included in the repository. The fire perimeter and EJI data is accessible through the links in the References section, and the Landsat data can be accessed through the EDS 220 course shared Google Drive.
-
-
-# Part 1: False Color Visualization of the Eaton and Palisades Fires
+Neither of the datasets are included in the repository. The fire perimeter data is accessible through the links in the References section, and the Landsat data was accessed through the EDS 220 course shared Google Drive.
 
 
 ## Analysis
@@ -243,7 +229,25 @@ In the above map, the Palisades fire scar is visible on the left with its perime
 
 # Part 2: Environmental Justice Analysis
 
-The EJI download comes with a data dictionary describing every variable. The first letters of each column name tell you what kind of value it holds. 
+## About
+
+Wildfires and their impact affect communities differently. Factors such as income, race, and housing conditions can influence how exposed communities are to wildfire hazards, how well they can prepare, and how quickly they can recover. Looking at these differences helps reveal the environmental justice implications of wildfire risk and recovery.
+
+
+## Highlights
+
+* Spatially joining datasets to find census tracts intersecting the fire perimeters using `gpd.sjoin()`
+* Geometric clipping with `gpd.clip()` to isolate census tracts within the fire perimeters
+* Creating maps to visualize socioeconomic disparities across both fire areas
+* Analyzing environmental justice metrics to understand communities affected by the fires 
+
+## Data
+
+**Environmental Justice Index (EJI) Data**
+
+The data was retrieved from the EJI tool produced by the Centers for Disease Control and Prevention and the @atsdr_eji_data. We use 2024 data specific to California. It measures the cumulative impacts of environmental burden on human health and health equity, and this analysis specifically focuses on the social vulnerability variables.
+
+This dataset is not included in the repository. It is accessible through the link in the References section.
 
 ## Analysis
 

@@ -618,10 +618,16 @@ Lobsters have almost 4 times the amount of suitable area than that of oysters. W
 
 ### Limitations
 
+This analysis has several limitations that should be considered when interpreting the results. First, marine habitat suitability was determined using only two variables: SST and depth. While those are important, there are other environmental conditions that play a role. Dissolved oxygen and substrate are just two examples of the many factors that can affect habitat suitability. Low oxygen has the ability to kill marine organisms, even when temperature and depth are otherwise suitable. Substrate is particularly important because oysters need suitable surfaces for attachment, while California spiny lobsters require rocky habitats. Incorporating additional variables could provide a more thorough assessment of habitat suitability.
+
+Additionally, averaging temperatures from 2008-2012 doesn't capture seasonal and short-term temperature fluctuations, which could be important for species that have seasonal temperature requirements for their survival and reproduction.
 
 
 ### Future Implications
 
+Despite its limtations, this analysis provides an initial assessment of potentially suitable areas for marine aquaculture along the West Coast. Identifying regions with the appropriate environmental conditions could help inform marine aquaculture planning by pinpointing locations that should be researched more thoroughly. Comparing oyster and California spiny lobster suitability also shows how potential aquaculture opportunities depend on the environmental requirements of individual species.
+
+Climate change adds another consideration to future aquaculture development. As ocean temperatures continue to rise, the amount of suitable habitat for different species may shift, potentially making some currently suitable areas less acceptable and creating suitable areas in other regions. Future research and analyses could build on this work by incorporating more recent environmental data, additional habitat variables, and climate projections to evaluate how suitable areas may change over time.
 
 
 ## GitHub
