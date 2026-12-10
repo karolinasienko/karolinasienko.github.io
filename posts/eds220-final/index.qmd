@@ -1,7 +1,7 @@
 ---
 title: "Mapping Wildfire Inequality"
 description: "Geospatial & environmental justice analysis of the 2025 Eaton and Palisades fires"
-date: 12-2-2026
+date: last-modified
 categories: [Python, MEDS, Geospatial Analysis, Environmental Justice]
 bibliography: references.bib
 citation:
