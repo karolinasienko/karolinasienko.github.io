@@ -1,7 +1,7 @@
 ---
 title: "Mapping the West Coast's Aquaculture Potential"
 description: "A geospatial analysis of potential sites for oyster and lobster farming along the U.S. West Coast"
-date: 11-26-2026
+date: last-modified
 categories: [R, MEDS, Geospatial Analysis, Marine Science]
 bibliography: references.bib
 citation:
@@ -15,13 +15,19 @@ execute:
 code-fold: true
 ---
 
+![Source: [Unsplash](https://unsplash.com/photos/aerial-view-cargo-tanker-moored-in-the-bay-near-the-farm-for-growing-fish-5-F1d_ZNY7Y)](../../images/aquaculture.avif)
+
+
 ## Introduction
 
 ### Background
 
-Marine aquaculture could help meet the growing global food demand as the more sustainable protein option compared to land-based meat production [@hall2011]. @gentry2017 explored the global potential for marine aquaculture while accounting for various constraints, such as ship traffic, dissolved oxygen, and bottom depth. Their findings suggest that seafood demand could be met using less than 0.015% of the ocean's surface area.
+Marine aquaculture could help meet the growing global food demand as the more sustainable protein option compared to land-based meat production [@hall2011]. By increasing seafood availability, it can support food security and nutrition. When managed sustainably, marine aquaculture can also boost food production, support economic growth in coastal and rural communities, and help maintain healthy waterways [@noaa2020].
 
-This analysis determines the potential for marine aquaculture along the West Coast of the U.S. by evaluating which Exclusive Economic Zones (EEZ) are best suitable for oyster and California spiny lobster farming.
+@gentry2017 examined the global potential for marine aquaculture while accounting for constraints such as ship traffic, dissolved oxygen, and bottom depth. Their findings suggest that global seafood demand could be met using less than 0.015% of the ocean's surface area, highlighting the potential for aquaculture to expand without requiring extensive ocean space.
+
+This analysis determines the potential for marine aquaculture along the U.S. West Coast by identifying which suitable areas for oyster and California spiny lobster farming within the region's Exclusive Economic Zones (EEZs). An EEZ extends up to 200 nautical miles from a country's coastline, where that country has exclusive rights to explore and use marine resources.
+
 
 ### Research Questions
 Using geospatial analysis of satellite-derived sea surface temperature and bathymetry data, we address the following question:
@@ -38,15 +44,15 @@ This analysis focuses on suitable growing conditions for oysters and California 
 
 
 **Sea Surface Temperature**\
-We used average annual sea surface temperature (SST) from 2008-2012 to characterize the average SST within the region. The data we worked with was originally from [NOAA’s 5km Daily Global Satellite Sea Surface Temperature Anomaly v3.1](https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta.php).
+We used average annual sea surface temperature (SST) from 2008-2012 to characterize the average SST within the region. The raster data we worked with was originally from [NOAA’s 5km Daily Global Satellite Sea Surface Temperature Anomaly v3.1](https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta.php).
 
 
 **Bathymetry**\
-To characterize the depth of the ocean we used the [General Bathymetric Chart of the Oceans (GEBCO)](https://www.gebco.net/data-products/gridded-bathymetry-data#area).
+To characterize the depth of the ocean we used raster data from the [General Bathymetric Chart of the Oceans (GEBCO)](https://www.gebco.net/data-products/gridded-bathymetry-data#area).
 
 
 **Exclusive Economic Zones (EEZ)**\
-We designated maritime boundaries using EEZs off of the west coast of US from [Marineregions.org](https://www.marineregions.org/eez.php).
+We designated maritime boundaries using vector data for EEZs off of the west coast of US from [Marineregions.org](https://www.marineregions.org/eez.php).
 
 
 
@@ -97,7 +103,7 @@ depth <- rast("data/depth.tif")
 # Load EEZ data
 eez <- st_read("data/wc_regions_clean.shp")
 # Combining SST rasters into a raster stack
-sst_stack <- c(sst_2008, sst_2009, sst_2010, sst_2011, sst_2012) # raster
+sst_stack <- c(sst_2008, sst_2009, sst_2010, sst_2011, sst_2012)
 ```
 
 
@@ -107,7 +113,7 @@ We need to process the SST and depth data so that they can be combined. They eac
 
 **Step 1: Calculate Average SST (2008-2012)**
 
-Average the SST across the five years (2008-2012) to create a baseline for identifying suitable temperatures.
+We need to average the SST across the five years (2008-2012) to create a baseline for identifying suitable temperatures.
 
 ```{r}
 #| message: false
@@ -142,14 +148,14 @@ depth_resampled <- resample(depth, avg_sst_C, method = 'bilinear')
 
 
 
-### Verify Resolution, CRS, and Extent Match
-Before doing any analysis, we need to ensure that all datasets share the same resolution, coordinate reference system (CRS), and extent. Spatial operations will fail if these don't match.
+### Verify Resolution, Extent, and CRS Match
+Before doing any analysis, we need to ensure that all datasets share the same resolution, extent, and coordinate reference system (CRS). Spatial operations will fail if these don't match.
 
 ```{r}
 #| message: false
 #| warning: false
 #| code-fold: true
-#| results: hide
+#| results: false
 # Checking and converting depth to match SST resolution, extent, and CRS
 if (all(res(avg_sst_C) == res(depth_resampled))) {
   print("The resolutions match!")
@@ -173,13 +179,18 @@ if (crs(depth_resampled) == crs(avg_sst_C)) {
 }
 ```
 
-## Analysis
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+cat("=== Same resolution? ===\n", all(res(avg_sst_C) == res(depth_resampled)), "\n=== Same extent? ===\n", ext(avg_sst_C) == ext(depth_resampled), "\n=== Same CRS? ===\n", same.crs(depth_resampled, avg_sst_C))
+```
 
-### Species Suitability
+## Plotting Suitability Maps
 
-#### Oysters
+### Oysters
 
-##### Mapping Suitability
+#### Mapping Suitability
 
 Based on data from SeaLifeBase [@sealifebase], oysters require:
 
@@ -187,7 +198,6 @@ Based on data from SeaLifeBase [@sealifebase], oysters require:
 
 - **Depth**: 0-70 m below sea level
 
-description & code for suitability mapping
 
 ```{r}
 #| message: false
@@ -282,9 +292,9 @@ tm_shape(eez_map) +
 ```
 
 
-##### Determining the Most Suitable EEZ
+#### Determining the Most Suitable EEZ
 
-The table below displays the calculated suitable area for oyster aquaculture in each EEZ. Central California has the largest amount of suitable area compared to the other four zones, with a total of 4,373.56 km$^2$. Northern California has the lowest amount of area with a total of 323.91 km$^2$.
+The table below displays the calculated suitable area for oyster aquaculture in each EEZ shown in the map above. Central California has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 4,373.56 km$^2$. Northern California has the lowest amount of area (lightest blue) with a total of 323.91 km$^2$.
 
 
 ```{r}
@@ -304,18 +314,20 @@ kable(suitable_area_table,
   kable_styling(bootstrap_options = c("striped", "hover"))
 ```
 
+<br>
 
-#### California Spiny Lobster
+After identifying suitable areas for oyster aquaculture, we apply the same approach to California spiny lobster. Because the two species have different temperature and depth requirements, their suitable farming areas may vary across the West Coast EEZs.
 
-##### Mapping Suitability
+
+### California Spiny Lobster
+
+#### Mapping Suitability
 
 Based on data from SeaLifeBase [@sealifebase], California spiny lobsters require:
 
 - **Sea surface temperature**: 10-21 deg C
 
 - **Depth**: 0-150 m below sea level
-
-description & code for suitability mapping
 
 ```{r}
 #| message: false
@@ -411,9 +423,9 @@ tm_shape(eez_map) +
 
 
 
-##### Determining the Most Suitable EEZ
+#### Determining the Most Suitable EEZ
 
-The table below displays the calculated suitable area for lobster aquaculture in each EEZ. Oregon has the largest amount of suitable area compared to the other four zones, with a total of 13,577.82 km$^2$. Northern California has the lowest amount of area with a total of 6,869.86 km$^2$.
+The table below displays the calculated suitable area for lobster aquaculture in each EEZ show in the map above. Oregon has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 13,577.82 km$^2$. Northern California has the lowest amount of area (lightest blue) with a total of 6,869.86 km$^2$.
 
 ```{r}
 #| message: false
