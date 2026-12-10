@@ -425,7 +425,7 @@ tm_shape(eez_map) +
 
 #### Determining the Most Suitable EEZ
 
-The table below displays the calculated suitable area for lobster aquaculture in each EEZ show in the map above. Oregon has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 13,577.82 km$^2$. Northern California has the lowest amount of area (lightest blue) with a total of 6,869.86 km$^2$.
+The table below displays the calculated suitable area for lobster aquaculture in each EEZ shown in the map above. Oregon has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 13,577.82 km$^2$. Northern California has the lowest amount of area (lightest blue) with a total of 6,869.86 km$^2$.
 
 ```{r}
 #| message: false
