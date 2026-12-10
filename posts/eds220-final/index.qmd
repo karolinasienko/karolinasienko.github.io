@@ -15,7 +15,7 @@ execute:
 code-fold: true
 ---
 
-![The Eaton and Palisades Fires. [@freese_goss_fires]](../../images/la_fire2.jpeg){fig-alt="Photo of LA fires" width="70%"}
+![High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood. Source: [FireRescue1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](../../images/palisades-fire.webp){fig-calt="High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood" width="70%"}
 
 This analysis on the 2025 Eaton and Palisades fires contains two parts: 
 
@@ -70,6 +70,11 @@ import matplotlib.pyplot as plt
 
 import xarray as xr 
 import rioxarray as rio
+
+from matplotlib.patches import Patch
+import contextily as ctx
+
+import textwrap
 ```
 
 ### Load data
@@ -78,13 +83,14 @@ Now, we can load in the fire perimeters and Landsat data.
 ```{python}
 # Load in the fire perimeter data
 eaton = gpd.read_file(os.path.join('data',
-                                    'Eaton_Perimeter', 
-                                    'Eaton_Perimeter_20250121.shp'))
+                                   'Eaton_Perimeter', 
+                                   'Eaton_Perimeter_20250121.shp'))
 palisades = gpd.read_file(os.path.join('data',
                                        'Palisades_Perimeter', 
                                        'Palisades_Perimieter_20250121.shp'))
 # Load in Landsat data
-landsat = xr.open_dataset('data/landsat8-2025-02-23-palisades-eaton.nc')
+landsat = xr.open_dataset(os.path.join('data',
+                                       'landsat8-2025-02-23-palisades-eaton.nc'))
 ```
 
 
@@ -107,12 +113,8 @@ Before plotting geospatial data, it's important to note the coordinate reference
 
 ```{python}
 # Get the CRS
-print(eaton.crs)
-```
-
-```{python}
-# Get the CRS
-print(palisades.crs)
+print(f"The CRS for Eaton is {eaton.crs}")
+print(f"The CRS for Eaton is {palisades.crs}")
 ```
 
 Both datasets use EPSG:4269 (North American Datum 1983), a 2D geographic CRS used across North America.
@@ -249,15 +251,6 @@ The data was retrieved from the EJI tool produced by the Centers for Disease Con
 This dataset is not included in the repository. It is accessible through the link in the References section.
 
 ## Analysis
-
-### Load libraries
-
-In addition to the libraries used in the previous analysis, `matplotlib.pyplot.Patch` is used to create custom legend symbols for the map and `contextily` is used to retrieve internet map tiles and add a basemap to plots.
-
-```{python}
-from matplotlib.patches import Patch
-import contextily as ctx
-```
 
 ### Load data
 
@@ -480,37 +473,49 @@ eaton_tracts[eji_variable] = eaton_tracts[eji_variable]*100
 palisades_tracts.plot(
     column=eji_variable,
     vmin=vmin, vmax=vmax,
-    cmap='viridis_r',
+    cmap='OrRd',
     legend=False,
     ax=ax1,
     edgecolor='black',
     linewidth=0.5
 )
-ax1.set_title('Minority Population (Palisades)', fontsize=15)
+ax1.set_title('Palisades', fontsize=15)
 ax1.axis('off')
 
 # Plot Eaton census tracts
 eaton_tracts.plot(
     column=eji_variable,
     vmin=vmin, vmax=vmax,
-    cmap='viridis_r',
+    cmap='OrRd',
     legend=False,
     ax=ax2,
     edgecolor='black',
     linewidth=0.5
 )
-ax2.set_title('Minority Population (Eaton)', fontsize=15)
+ax2.set_title('Eaton', fontsize=15)
 ax2.axis('off')
 
 # Add basemaps using contextily
-ctx.add_basemap(ax1, crs = palisades.crs, source=ctx.providers.Esri.WorldStreetMap)
-ctx.add_basemap(ax2, crs = eaton.crs, source=ctx.providers.Esri.WorldStreetMap)
+ctx.add_basemap(ax1, crs = palisades.crs, source=ctx.providers.Esri.WorldStreetMap, attribution=False)
+ctx.add_basemap(ax2, crs = eaton.crs, source=ctx.providers.Esri.WorldStreetMap, attribution=False)
+
+# Add basemap attribution under each map
+attribution = ctx.providers.Esri.WorldStreetMap.attribution
+wrapped_attribution = textwrap.fill(attribution, width=65)
+
+fig.text(0.3, 0.38, wrapped_attribution,
+         ha='center', va='top', fontsize=5)
+
+fig.text(0.72, 0.38, wrapped_attribution,
+         ha='center', va='top', fontsize=5)
+
+fig.subplots_adjust(bottom=0.20)
 
 # Add overall title
 fig.suptitle('Percentile Rank of Minority Population - Fire Areas Comparison', fontsize=20, y=0.85)
 
 # Add shared colorbar at the bottom
-cmap = plt.get_cmap("viridis_r")
+cmap = plt.get_cmap("OrRd")
 sm = plt.cm.ScalarMappable(norm=plt.Normalize(vmin=vmin, vmax=vmax), cmap=cmap)
 cbar_ax = fig.add_axes([0.25, 0.08, 0.5, 0.02])  # [left, bottom, width, height]
 cbar = fig.colorbar(sm, cax=cbar_ax, orientation='horizontal')
