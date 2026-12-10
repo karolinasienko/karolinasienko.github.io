@@ -15,7 +15,7 @@ execute:
 code-fold: true
 ---
 
-![High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood. Source: [FireRescue1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](../../images/palisades-fire.webp){fig-calt="High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood" width="70%"}
+![High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood. Source: [FireRescue1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](../../images/palisades-fire.webp){fig-calt="High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood" width="100%"}
 
 This analysis on the 2025 Eaton and Palisades fires contains two parts: 
 
@@ -362,14 +362,14 @@ fig.text(0.3, 0.73, 'Palisades', fontsize=15, ha='center')
 fig.text(0.73, 0.73, 'Eaton', fontsize=15, ha='center')
 
 # Add overall title
-fig.suptitle('Census tracts overlapping the fire burn areas', fontsize=20, y=0.85)
+fig.suptitle('Census Tracts Intersecting the Fire Burn Areas', fontsize=20, y=0.85)
 
 plt.show()
 ```
 
 ### Polygon clipping
 
-Since the fires didn't spread across the entirety of the Palisades or Eaton, we have to clip the census tracts to the fire perimeters with the `.clip()` method. Then, we can visualize the clipped census tracts. 
+Because the Palisades and Eaton fires did not burn every part of the census tracts they intersected, we use the `.clip()` method to restrict the census tract geometries to the boundaries of each fire perimeter. This allows us to visualize only the portions of the census tracts that fall within the burned areas.
 
 ```{python}
 # Clip EJI data to exact fire boundaries
@@ -442,14 +442,14 @@ fig.text(0.3, 0.73, 'Palisades', fontsize=15, ha='center')
 fig.text(0.73, 0.73, 'Eaton', fontsize=15, ha='center')
 
 # Add overall title
-fig.suptitle('Census tracts clipped to the fire burn areas', fontsize=20, y=0.85)
+fig.suptitle('Census Tracts Clipped to the Fire Burn Areas', fontsize=20, y=0.85)
 
 plt.show()
 ```
 
 ### Visualizing minority populations affected by the fires
 
-The Environmental Justice Index contains percentile rankings for demographic characteristics. Here, we examine and plot `EPL_MINRTY`, the variable that represents the percentile rank of minority population (people of color) - a measure of racial and ethnic composition relative to other California communities.
+The Environmental Justice Index provides percentile rankings for various demographic characteristics. Here, we examine `EPL_MINRTY`, which represents the percentile rank of minority population (people of color) - a measure of racial and ethnic composition relative to other California communities.
 
 ```{python}
 # Reassign clipped census tracts
@@ -512,7 +512,7 @@ fig.text(0.72, 0.38, wrapped_attribution,
 fig.subplots_adjust(bottom=0.20)
 
 # Add overall title
-fig.suptitle('Percentile Rank of Minority Population - Fire Areas Comparison', fontsize=20, y=0.8)
+fig.suptitle('Minority Population Across the 2025 Fire Areas', fontsize=20, y=0.8)
 
 # Add shared colorbar at the bottom
 cmap = plt.get_cmap("OrRd")
@@ -531,6 +531,8 @@ plt.show()
 The maps suggest that census tracts within the Eaton fire area had relatively higher minority population rankings than those within the Palisades fire area. Minority population percentile rankings in the Palisades fire area range from the 0th to the 50th percentile. In contrast, percentile rankings in the Eaton fire area range from the 40th to the 90th percentile, indicating that these census tracts generally have a larger minority population relative to the statewide distribution than those in the Palisades fire area.
 
 This highlights the demographic difference between the two fire areas, with the coastal Palisades comprising of generally whiter, more affluent communities compared to Eaton. These differences provide context for examining the environmental justice implications of wildfire impacts.
+
+It's important to note that some census tracts extend well beyond both fire perimeters, as seen in the *Census Tracts Intersecting the Fire Burn Areas* figure. Although we clipped the census tracts to the fire burn areas for visualization, this was only a geographic operation. The original percentile rank values remain unchanged and represent the entire census tract, not just the portion within the fire perimeter. As a results, the values may not accurately reflect the demographic composition of the areas within the burn perimeters and may therefore overrepresent or underrepresent the minority population in those areas. A solution to this could be to use demographic data at a finer geographic resolution than census tracts, such as census blocks.
 
 ### Implications
 
