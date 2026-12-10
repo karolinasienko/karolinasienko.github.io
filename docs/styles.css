@@ -9,3 +9,8 @@
 figcaption {
   text-align: center;
 }
+
+/* Keep navbar background consistent across all pages */
+.navbar {
+  background-color: #a7a65f !important;
+}
