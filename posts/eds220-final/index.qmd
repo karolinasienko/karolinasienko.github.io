@@ -1,7 +1,7 @@
 ---
 title: "Mapping Wildfire Inequality"
 description: "Geospatial & environmental justice analysis of the 2025 Eaton and Palisades fires"
-date: last-modified
+date: December 10, 2026
 categories: [Python, MEDS, Geospatial Analysis, Environmental Justice]
 bibliography: references.bib
 citation:
@@ -12,7 +12,7 @@ execute:
   eval: true
   warning: false
   message: false
-code-fold: true
+code-fold: false
 ---
 
 ![High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood. Source: [FireRescue1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](../../images/palisades-fire.webp){fig-calt="High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood" width="100%"}
@@ -114,7 +114,7 @@ Before plotting geospatial data, it's important to note the coordinate reference
 ```{python}
 # Get the CRS
 print(f"The CRS for Eaton is {eaton.crs}")
-print(f"The CRS for Eaton is {palisades.crs}")
+print(f"The CRS for the Palisades is {palisades.crs}")
 ```
 
 Both datasets use EPSG:4269 (North American Datum 1983), a 2D geographic CRS used across North America.
@@ -140,7 +140,6 @@ Before we can perform spatial operations, we need to verify and restore the CRS 
 # Recover the geospatial information from spatial_ref
 landsat = landsat.rio.write_crs(landsat.spatial_ref.crs_wkt)
 ```
-
 
 
 ### True color image
@@ -369,7 +368,7 @@ plt.show()
 
 ### Polygon clipping
 
-Because the Palisades and Eaton fires did not burn every part of the census tracts they intersected, we use the `.clip()` method to restrict the census tract geometries to the boundaries of each fire perimeter. This allows us to visualize only the portions of the census tracts that fall within the burned areas.
+Because the Palisades and Eaton fires did not burn every part of the census tracts they intersected, we use the `.clip()` method to restrict the census tract geometries to the boundaries of each fire perimeter. This allows us to visualize only the portions of the census tracts that fall within the burned areas. It's important to note that this clipping only affects the geographic boundaries; the original percentile rank values remain unchanged and still represent the entire census tract, rather than just the portion within the fire perimeter.
 
 ```{python}
 # Clip EJI data to exact fire boundaries
@@ -532,7 +531,7 @@ The maps suggest that census tracts within the Eaton fire area had relatively hi
 
 This highlights the demographic difference between the two fire areas, with the coastal Palisades comprising of generally whiter, more affluent communities compared to Eaton. These differences provide context for examining the environmental justice implications of wildfire impacts.
 
-It's important to note that some census tracts extend well beyond both fire perimeters, as seen in the *Census Tracts Intersecting the Fire Burn Areas* figure. Although we clipped the census tracts to the fire burn areas for visualization, this was only a geographic operation. The original percentile rank values remain unchanged and represent the entire census tract, not just the portion within the fire perimeter. As a results, the values may not accurately reflect the demographic composition of the areas within the burn perimeters and may therefore overrepresent or underrepresent the minority population in those areas. A solution to this could be to use demographic data at a finer geographic resolution than census tracts, such as census blocks.
+As seen in the *Census Tracts Intersecting the Fire Burn Areas* figure, some census tracts extend well beyond both fire perimeters. Although we clipped the census tracts to the fire burn areas for visualization, this was only a geographic operation. The original percentile rank values remain unchanged and represent the entire census tract, not just the portion within the fire perimeter. As a results, the values may not accurately reflect the demographic composition of the areas within the burn perimeters and may therefore overrepresent or underrepresent the minority population in those areas. A solution to this could be to use demographic data at a finer geographic resolution than census tracts, such as census blocks.
 
 ### Implications
 

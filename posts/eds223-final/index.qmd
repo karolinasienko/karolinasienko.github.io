@@ -1,7 +1,7 @@
 ---
 title: "Mapping the West Coast's Aquaculture Potential"
 description: "A geospatial analysis of potential sites for oyster and lobster farming along the U.S. West Coast"
-date: last-modified
+date: December 10, 2026
 categories: [R, MEDS, Geospatial Analysis, Marine Science]
 bibliography: references.bib
 citation:
