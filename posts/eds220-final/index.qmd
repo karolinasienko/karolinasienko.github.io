@@ -12,7 +12,7 @@ execute:
   eval: true
   warning: false
   message: false
-code-fold: false
+code-fold: true
 ---
 
 ![High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood. Source: [FireRescue1](https://www.firerescue1.com/wildfire-and-wildland-urban-interface/by-the-numbers-1-year-after-the-palisades-and-eaton-fires-devastated-calif)](../../images/palisades-fire.webp){fig-calt="High winds blowing embers from the Palisades Fire down a street in the Pacific Palisades neighborhood" width="100%"}
