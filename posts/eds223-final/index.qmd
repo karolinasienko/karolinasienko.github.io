@@ -12,7 +12,7 @@ execute:
   eval: true
   warning: false
   message: false
-code-fold: true
+code-fold: false
 ---
 
 ![Source: [Unsplash](https://unsplash.com/photos/aerial-view-cargo-tanker-moored-in-the-bay-near-the-farm-for-growing-fish-5-F1d_ZNY7Y)](../../images/aquaculture.avif)
@@ -67,11 +67,6 @@ This analysis uses the following R packages for geospatial data processing and v
 
 
 ```{r setup}
-#| message: false
-#| warning: false
-#| code-fold: true
-
-
 # Load required packages
 library(tidyverse)
 library(sf)
@@ -87,7 +82,6 @@ To start, we need to load in and prepare all necessary data by combining the SST
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 #| results: hide
 
 # Load sea surface temperature data
@@ -118,7 +112,6 @@ We need to average the SST across the five years (2008-2012) to create a baselin
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # Average SST from 2008-2012 and convert from Kelvin to C
 avg_sst <- mean(sst_stack, na.rm = TRUE)
 ```
@@ -130,7 +123,6 @@ The NOAA SST data is provided in degrees Kelvin. For easier interpretation and t
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 avg_sst_C <- avg_sst - 273.15
 ```
 
@@ -141,7 +133,6 @@ In order to combine the temperature and depth rasters, their spatial properties 
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # Resample depth to match res and extent of SST
 depth_resampled <- resample(depth, avg_sst_C, method = 'bilinear')
 ```
@@ -154,7 +145,6 @@ Before doing any analysis, we need to ensure that all datasets share the same re
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 #| results: false
 # Checking and converting depth to match SST resolution, extent, and CRS
 if (all(res(avg_sst_C) == res(depth_resampled))) {
@@ -182,7 +172,6 @@ if (crs(depth_resampled) == crs(avg_sst_C)) {
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 cat("=== Same resolution? ===\n", all(res(avg_sst_C) == res(depth_resampled)), "\n=== Same extent? ===\n", ext(avg_sst_C) == ext(depth_resampled), "\n=== Same CRS? ===\n", same.crs(depth_resampled, avg_sst_C))
 ```
 
@@ -202,7 +191,6 @@ Based on data from SeaLifeBase [@sealifebase], oysters require:
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # --- Find suitable locations
   # Reclassifying SST and depth data into suitable locations
   # SST reclassification matrix
@@ -300,7 +288,6 @@ The table below displays the calculated suitable area for oyster aquaculture in 
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # Creating new dataframe with relevant columns for table
 suitable_area_table <- eez_map |> 
   st_drop_geometry() |> 
@@ -332,7 +319,6 @@ Based on data from SeaLifeBase [@sealifebase], California spiny lobsters require
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # --- Find suitable locations
 # Reclassifying SST and depth data into suitable locations
 # SST reclassification matrix
@@ -430,7 +416,6 @@ The table below displays the calculated suitable area for lobster aquaculture in
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 # Creating new dataframe with relevant columns for table
 suitable_area_table <- eez_map |> 
   st_drop_geometry() |> 
@@ -460,7 +445,6 @@ The function takes the following parameters as input:
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 suitable_areas <- function(
   min_sst,
   max_sst,
@@ -570,7 +554,6 @@ We can test if the function works by inputting the same SST and depth parameters
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 suitable_areas(11, 30, 0, -70, 'Oyster')
 ```
 
@@ -583,7 +566,6 @@ We can test if the function works by inputting the same SST and depth parameters
 ```{r}
 #| message: false
 #| warning: false
-#| code-fold: true
 suitable_areas(10, 21, 0, -150, 'Lobster')
 ```
 

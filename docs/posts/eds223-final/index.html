@@ -196,7 +196,7 @@ window.Quarto = {
 <span class="menu-text">Blog</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../../resources.html"> 
+    <a class="nav-link" href="../../resources.qmd"> 
 <span class="menu-text">Resources</span></a>
   </li>  
 </ul>
@@ -347,23 +347,18 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <li><code>kableExtra</code> - Table formatting</li>
 </ul>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load required packages</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(terra)</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(kableExtra)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 </section>
 <section id="prepare-data" class="level3">
 <h3 class="anchored" data-anchor-id="prepare-data">Prepare Data</h3>
 <p>To start, we need to load in and prepare all necessary data by combining the SST rasters into one raster stack.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load sea surface temperature data</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>sst_2008 <span class="ot">&lt;-</span> <span class="fu">rast</span>(<span class="st">"data/average_annual_sst_2008.tif"</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>sst_2009 <span class="ot">&lt;-</span> <span class="fu">rast</span>(<span class="st">"data/average_annual_sst_2009.tif"</span>)</span>
@@ -378,7 +373,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>eez <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">"data/wc_regions_clean.shp"</span>)</span>
 <span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Combining SST rasters into a raster stack</span></span>
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>sst_stack <span class="ot">&lt;-</span> <span class="fu">c</span>(sst_2008, sst_2009, sst_2010, sst_2011, sst_2012)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 </section>
 <section id="process-data" class="level3">
@@ -387,36 +381,25 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <p><strong>Step 1: Calculate Average SST (2008-2012)</strong></p>
 <p>We need to average the SST across the five years (2008-2012) to create a baseline for identifying suitable temperatures.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Average SST from 2008-2012 and convert from Kelvin to C</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>avg_sst <span class="ot">&lt;-</span> <span class="fu">mean</span>(sst_stack, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 <p><strong>Step 2: Convert SST from Kelvin to Celsius</strong></p>
 <p>The NOAA SST data is provided in degrees Kelvin. For easier interpretation and to match species requirement data (which uses Celsius), we convert to degrees Celsius by subtracting 273.15.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>avg_sst_C <span class="ot">&lt;-</span> avg_sst <span class="sc">-</span> <span class="fl">273.15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 <p><strong>Step 3: Align Depth Data with SST</strong></p>
 <p>In order to combine the temperature and depth rasters, their spatial properties (resolution, extent, and position) need to be the same. To do so, we resample the depth data to match the SST raster stack.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Resample depth to match res and extent of SST</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>depth_resampled <span class="ot">&lt;-</span> <span class="fu">resample</span>(depth, avg_sst_C, <span class="at">method =</span> <span class="st">'bilinear'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 </section>
 <section id="verify-resolution-extent-and-crs-match" class="level3">
 <h3 class="anchored" data-anchor-id="verify-resolution-extent-and-crs-match">Verify Resolution, Extent, and CRS Match</h3>
 <p>Before doing any analysis, we need to ensure that all datasets share the same resolution, extent, and coordinate reference system (CRS). Spatial operations will fail if these don’t match.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Checking and converting depth to match SST resolution, extent, and CRS</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">all</span>(<span class="fu">res</span>(avg_sst_C) <span class="sc">==</span> <span class="fu">res</span>(depth_resampled))) {</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="st">"The resolutions match!"</span>)</span>
@@ -438,13 +421,9 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">warning</span>(<span class="st">"Update coordinate reference systems to match!"</span>)</span>
 <span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">crs</span>(depth_resampled) <span class="ot">&lt;-</span> <span class="fu">crs</span>(avg_sst_C)</span>
 <span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"=== Same resolution? ===</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">all</span>(<span class="fu">res</span>(avg_sst_C) <span class="sc">==</span> <span class="fu">res</span>(depth_resampled)), <span class="st">"</span><span class="sc">\n</span><span class="st">=== Same extent? ===</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">ext</span>(avg_sst_C) <span class="sc">==</span> <span class="fu">ext</span>(depth_resampled), <span class="st">"</span><span class="sc">\n</span><span class="st">=== Same CRS? ===</span><span class="sc">\n</span><span class="st">"</span>, <span class="fu">same.crs</span>(depth_resampled, avg_sst_C))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output cell-output-stdout">
 <pre><code>=== Same resolution? ===
  TRUE 
@@ -468,8 +447,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <li><p><strong>Depth</strong>: 0-70 m below sea level</p></li>
 </ul>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Find suitable locations</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Reclassifying SST and depth data into suitable locations</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># SST reclassification matrix</span></span>
@@ -556,7 +533,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb9-84"><a href="#cb9-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tm_layout</span>(<span class="at">legend.outside =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb9-85"><a href="#cb9-85" aria-hidden="true" tabindex="-1"></a>            <span class="at">legend.outside.posiiton =</span> <span class="st">"right"</span>,</span>
 <span id="cb9-86"><a href="#cb9-86" aria-hidden="true" tabindex="-1"></a>            <span class="at">frame =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -570,8 +546,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <h4 class="anchored" data-anchor-id="determining-the-most-suitable-eez">Determining the Most Suitable EEZ</h4>
 <p>The table below displays the calculated suitable area for oyster aquaculture in each EEZ shown in the map above. Central California has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 4,373.56 km<span class="math inline">\(^2\)</span>. Northern California has the lowest amount of area (lightest blue) with a total of 323.91 km<span class="math inline">\(^2\)</span>.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Creating new dataframe with relevant columns for table</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>suitable_area_table <span class="ot">&lt;-</span> eez_map <span class="sc">|&gt;</span> </span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span> </span>
@@ -583,7 +557,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Region"</span>, <span class="st">"Suitable Area (km²)"</span>),</span>
 <span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">digits =</span> <span class="dv">2</span>) <span class="sc">|&gt;</span> </span>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <table class="table table-striped table-hover caption-top table-sm small">
 <caption>Suitable Area per EEZ for Oyster Aquaculture</caption>
@@ -632,8 +605,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <li><p><strong>Depth</strong>: 0-150 m below sea level</p></li>
 </ul>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># --- Find suitable locations</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Reclassifying SST and depth data into suitable locations</span></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># SST reclassification matrix</span></span>
@@ -720,7 +691,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb11-84"><a href="#cb11-84" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tm_layout</span>(<span class="at">legend.outside =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb11-85"><a href="#cb11-85" aria-hidden="true" tabindex="-1"></a>            <span class="at">legend.outside.posiiton =</span> <span class="st">"right"</span>,</span>
 <span id="cb11-86"><a href="#cb11-86" aria-hidden="true" tabindex="-1"></a>            <span class="at">frame =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -732,10 +702,8 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 </section>
 <section id="determining-the-most-suitable-eez-1" class="level4">
 <h4 class="anchored" data-anchor-id="determining-the-most-suitable-eez-1">Determining the Most Suitable EEZ</h4>
-<p>The table below displays the calculated suitable area for lobster aquaculture in each EEZ show in the map above. Oregon has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 13,577.82 km<span class="math inline">\(^2\)</span>. Northern California has the lowest amount of area (lightest blue) with a total of 6,869.86 km<span class="math inline">\(^2\)</span>.</p>
+<p>The table below displays the calculated suitable area for lobster aquaculture in each EEZ shown in the map above. Oregon has the largest amount of suitable area (darkest blue) compared to the other four zones, with a total of 13,577.82 km<span class="math inline">\(^2\)</span>. Northern California has the lowest amount of area (lightest blue) with a total of 6,869.86 km<span class="math inline">\(^2\)</span>.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Creating new dataframe with relevant columns for table</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>suitable_area_table <span class="ot">&lt;-</span> eez_map <span class="sc">|&gt;</span> </span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span> </span>
@@ -747,7 +715,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>      <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">"Region"</span>, <span class="st">"Suitable Area (km²)"</span>),</span>
 <span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>      <span class="at">digits =</span> <span class="dv">2</span>) <span class="sc">|&gt;</span> </span>
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">kable_styling</span>(<span class="at">bootstrap_options =</span> <span class="fu">c</span>(<span class="st">"striped"</span>, <span class="st">"hover"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <table class="table table-striped table-hover caption-top table-sm small">
 <caption>Suitable Area per EEZ for Lobster Aquaculture</caption>
@@ -795,8 +762,6 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <li><p><code>species_name</code>: Species name for labeling outputs</p></li>
 </ul>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>suitable_areas <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  min_sst,</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  max_sst,</span>
@@ -896,16 +861,12 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <span id="cb13-97"><a href="#cb13-97" aria-hidden="true" tabindex="-1"></a>              <span class="at">legend.outside.posiiton =</span> <span class="st">"right"</span>,</span>
 <span id="cb13-98"><a href="#cb13-98" aria-hidden="true" tabindex="-1"></a>              <span class="at">frame =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb13-99"><a href="#cb13-99" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
 <section id="testing-the-function-for-oysters" class="level3">
 <h3 class="anchored" data-anchor-id="testing-the-function-for-oysters">Testing the Function for Oysters:</h3>
 <p>We can test if the function works by inputting the same SST and depth parameters for oysters as we did previously, and compare the outputted map.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">suitable_areas</span>(<span class="dv">11</span>, <span class="dv">30</span>, <span class="dv">0</span>, <span class="sc">-</span><span class="dv">70</span>, <span class="st">'Oyster'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -920,10 +881,7 @@ We designated maritime boundaries using vector data for EEZs off of the west coa
 <h3 class="anchored" data-anchor-id="testing-the-function-for-lobsters">Testing the Function for Lobsters:</h3>
 <p>We can test if the function works by inputting the same SST and depth parameters for lobsters as we did previously, and compare the outputted map.</p>
 <div class="cell">
-<details class="code-fold">
-<summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">suitable_areas</span>(<span class="dv">10</span>, <span class="dv">21</span>, <span class="dv">0</span>, <span class="sc">-</span><span class="dv">150</span>, <span class="st">'Lobster'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 <div class="cell-output-display">
 <div>
 <figure class="figure">

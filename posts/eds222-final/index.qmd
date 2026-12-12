@@ -1,0 +1,647 @@
+---
+title: "The Impact of Kraków's Solid-Fuel Ban on PM2.5"
+description: "Comparing PM2.5 trends in Kraków, Warsaw, and Gdańsk before and after Kraków's 2019 ban on burning coal and wood for heating"
+date: 12-11-2026
+author: "Karolina Sienko"
+categories: [R, MEDS, Statistical Analysis]
+bibliography: references.bib
+image: images/poland_air_quality.jpg
+execute:
+  freeze: true
+  echo: true
+  warning: false
+  message: false
+---
+
+
+![Smog over Kraków during sunrise in May 2021. Source: [Nauka w Polsce](https://scienceinpoland.pl/aktualnosci/news%2C93069%2Ckrakowski-smog-pod-lupa-naukowcow.html)](images/krakow_smog.webp){fig-alt="Smog over Kraków during sunrise in May 2021" width="100%"}
+
+## Introduction
+
+When I visited my family in Poland as a kid, a hot shower took planning. I'd tell my Dziadek (grandfather) ahead of time, and he'd go down to the basement, load the boiler with coal or wood, and light it. Half an hour later, there was hot water.
+
+In Vermont, I never had to plan a shower. But millions of Polish homes still heat this way, and the smoke from those boilers is a major source of air pollution in Polish cities.
+
+
+## Background
+
+Poland relies heavily on coal, which generated over 50% of its electricity in 2025, compared with around 15% in the US [@partington2026poland]. Polish people also widely burn coal and wood to heat their homes, which contributes to some of the worst air quality in Europe. In 2025, Poland's average annual PM2.5 concentration was 15.4 µg/m³, more than **3 times** the World Health Organization's guideline of 5 µg/m³. Kraków, Poland's second-largest city and historically one of the most polluted in Europe [@europeancommission2023krakow], averaged 17.4 µg/m³, almost **3.5 times** the guideline [@iqair2026mostpolluted].
+
+To combat this, Poland's national, regional, and city governments have made steps to restrict household burning. In May 2020, Poland launched their Clean Air Programme, a nationwide subsidy scheme that pays for home renovations and heating upgrades in houses to cut smog and energy use [@cleanairprogramme]. Since 2017, the Małopolska region (which includes Kraków) has banned burning coal sludge and wet wood, and has required new boilers, stoves, and fireplaces to meet EU emission standards. Since May 2024, households across the region have had to replace older coal and wood boilers that don't meet any emission standards. The city of Kraków went further by implementing a ban on September 1, 2019 that prohibited burning solid fuels, such as coal and wood, in boilers, stoves, and fireplaces altogether [@malopolska_antismog].
+
+### Research Questions
+
+This analysis aims to answer the questions:
+
+1. **Did Kraków's PM2.5 levels begin falling faster after its 2019 solid-fuel ban, after accounting for weather and season?**
+2. **Was this change larger than in comparable Polish cities without a ban (Warsaw and Gdańsk)?**
+
+## Data and Methods
+
+### Study Design
+
+This analysis compares monthly PM2.5 concentrations in three Polish cities from January 2011 through December 2025.
+
+Kraków is the "treated" city because of its September 2019 solid-fuel ban, while Warsaw and Gdańsk are the comparison cities. Both are large cities with continuous PM2.5 records, and neither had a solid-fuel ban in effect when Kraków's began. Comparing Kraków with these two cities helps separate the effect of the ban from changes that affected the whole country, such as the national Clean Air Programme and the COVID-19 pandemic. The comparison cities also differ geographically from Kraków: Warsaw is located in the central lowlands of Poland and Gdańsk is on the Baltic coast, while Kraków is located in the south in the Vistula River valley, where the surrounding topography hinders air circulation [@zareba2024air].
+
+![Map of Poland showing the locations of the three studied cities.](images/poland_map.png){width="40%" fig-align="center"}
+
+The study starts in January 2011, because the Kraków station was missing data for January–April 2010, and starting with a full year keeps every winter equally represented. It ends in December 2025, the most recent complete year. This gives 104 months before the ban and 76 months after it.
+
+
+### Data Sources
+
+The data are not included in this repository. To reproduce this analysis, you can download them from the sources below and save them in a `data/` folder in the project's root directory.
+
+#### PM2.5
+
+Daily PM2.5 data came from the GIOŚ measurement data bank archive [@gios]. For each year from 2011 to 2025, I downloaded the file "Wyniki pomiarów z [year] roku" ("Measurement results from [year]") and used the daily PM2.5 file (`PM2.5_24g.xlsx`).
+
+For each city, I used a station in a residential area rather than one near a busy road or factory, because the ban targeted smoke from home heating. In Kraków, this meant ul. Bujaka rather than ul. Bulwarowa, which GIOŚ classifies as industrial. I followed similar reasoning for the other two cities.
+
+
+#### Weather
+
+Each city's data were downloaded from the Open-Meteo Historical Weather API [@openmeteo] using the ERA5-Seamless dataset, which combines ERA5 [@hersbach_ERA5] and ERA5-Land [@Munoz_ERA5_LAND] reanalysis. For January 1, 2011 to December 31, 2025, I downloaded hourly wind speed (10 m, in m/s) and daily mean temperature (2 m, in °C), with times in the Polish timezone (Europe/Berlin). The coordinates used were Kraków (50.0614, 19.9366), Warsaw (52.2298, 21.0118), and Gdańsk (54.3523, 18.6491).
+
+The exact queries for each city are linked below:
+
+- [Kraków](https://open-meteo.com/en/docs/historical-weather-api?csv_coordinates=50.06,+19.94%0A52.23,+21.01%0A54.35,+18.65&start_date=2011-01-01&end_date=2025-12-31&daily=temperature_2m_mean&hourly=wind_speed_10m&timezone=Europe%2FBerlin&wind_speed_unit=ms&models=era5_seamless&latitude=50.0614&longitude=19.9366#settings)
+- [Warsaw](https://open-meteo.com/en/docs/historical-weather-api?csv_coordinates=50.06,+19.94%0A52.23,+21.01%0A54.35,+18.65&start_date=2011-01-01&end_date=2025-12-31&daily=temperature_2m_mean&hourly=wind_speed_10m&timezone=Europe%2FBerlin&wind_speed_unit=ms&models=era5_seamless&latitude=52.2298&longitude=21.0118#settings)
+- [Gdańsk](https://open-meteo.com/en/docs/historical-weather-api?csv_coordinates=50.06,+19.94%0A52.23,+21.01%0A54.35,+18.65&start_date=2011-01-01&end_date=2025-12-31&daily=temperature_2m_mean&hourly=wind_speed_10m&timezone=Europe%2FBerlin&wind_speed_unit=ms&models=era5_seamless&latitude=54.3523&longitude=18.6491#settings)
+
+
+### Variables
+
+**Response**:
+
+* PM2.5 concentration (µg/m³), continuous
+
+**Explanatory**:
+
+* Time (months) since ban (September 2019 = 0), continuous
+* Post-ban period (pre/post September 2019), categorical
+* City (Kraków, Warsaw, Gdańsk), categorical
+* Season (Winter, Spring, Summer, Fall), categorical
+* Proportion of calm days (days with mean wind < 2 m/s), continuous
+* Mean monthly temperature (°C), continuous
+
+### Directed Acyclic Graph
+
+The directed acyclic graph (DAG) below shows the hypothesized causal relationships between PM2.5 levels in Poland and its drivers. Solid boxes are measured variables, dashed boxes are unmeasured, and the response variable is shown in green.
+
+```{mermaid}
+%%| code-fold: true
+flowchart LR
+  season["Season"] --> temp["Temperature"]
+  season --> calm["Calm-wind days"]
+  season --> humidity["Relative humidity"]
+  season --> pm25
+  temp --> humidity
+  temp --> calm
+  temp --> pm25
+  city["City"] --> temp
+  city --> calm
+
+  temp --> heating["Home heating demand"]
+  season --> heating
+  heating --> emissions["Solid-fuel heating emissions"]
+  city --> emissions
+  ban["Ban in effect (Kraków only, from Sept 2019)"] --> emissions
+
+  emissions --> pm25["PM2.5"]
+  calm --> pm25
+  humidity --> pm25
+
+  clean_air_programme["Clean Air Programme"] --> emissions
+  coal_decline["Long-term decline in coal heating"] --> emissions
+  covid["COVID-19 (2020)"] --> pm25
+  station["Station switch (Kraków, 2020–2022)"] --> pm25
+
+  classDef unmeasured stroke-dasharray: 5 5
+  classDef outcome fill:#ddead1,stroke:#87ab69
+  class heating,emissions,clean_air_programme,coal_decline,covid,station,humidity unmeasured
+  class pm25 outcome
+```
+
+
+### Data Cleaning & Processing
+
+I prepared the data for analysis following these steps:
+
+1. **PM2.5.** I combined the yearly GIOŚ files for each city, matching each station's old and new codes, and averaged daily PM2.5 to monthly means.
+2. **Wind.** I averaged hourly wind speed to daily means and classified a day as calm if its mean was below 2 m/s. Each month's calm-wind variable is the proportion of calm days.
+3. **Temperature.** I averaged daily mean temperatures to monthly means.
+4. **Combining.** I joined the PM2.5 and weather data into one dataset, with one row per city per month.
+5. **Analysis Variables.** I added season and two time variables: months since the ban (`time`, with September 2019 = 0) and a post-ban categorical (`post`, 1 from September 2019 onward).
+
+Start by loading the necessary packages.
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+library(tidyverse)
+library(ggplot2)
+library(lubridate)
+library(janitor)
+library(readxl)
+library(knitr)
+library(kableExtra)
+library(patchwork)
+
+source(here::here("posts/eds222-final/R/util.R"))
+```
+
+#### PM2.5
+
+I loaded in the PM2.5 data and wrote two functions to read it. `read_pm_year()` reads one year's GIOŚ file and returns the daily PM2.5 for a given station. `read_city_daily()` runs it on every yearly file and stacks the results into one daily table per city.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+filenames = c("data/2011_PM2.5_24g.xlsx",
+              "data/2012_PM2.5_24g.xlsx",
+              "data/2013_PM2.5_24g.xlsx",
+              "data/2014_PM2.5_24g.xlsx",
+              "data/2015_PM25_24g.xlsx",
+              "data/2016_PM2.5_24g.xlsx",
+              "data/2017_PM25_24g.xlsx",
+              "data/2018_PM25_24g.xlsx",
+              "data/2019_PM25_24g.xlsx",
+              "data/2020_PM25_24g.xlsx",
+              "data/2021_PM25_24g.xlsx",
+              "data/2022_PM25_24g.xlsx",
+              "data/2023_PM25_24g.xlsx",
+              "data/2024_PM25_24g.xlsx",
+              "data/2025_PM25_24g.xlsx")
+
+# Old and new names of same station (from GIOŚ metadata file)
+krakow_stations <- c("MpKrakowWIOSBuja6119", "MpKrakBujaka", "MpKrakOsPias")
+warsaw_stations <- c("MzWarszUrsynow", "MzWarWokalna")
+gdansk_stations <- c("Pm.01w.02m", "PmGdaPowWiel")
+
+# Daily tables
+daily_krakow_pm <- read_city_daily(krakow_stations, filenames)
+daily_warsaw_pm <- read_city_daily(warsaw_stations, filenames)
+daily_gdansk_pm <- read_city_daily(gdansk_stations, filenames)
+```
+
+Then, I converted each city's daily PM2.5 to monthly means with `daily_to_monthly()`.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+# Monthly tables
+monthly_krakow_pm <- daily_to_monthly(daily_krakow_pm)
+monthly_warsaw_pm <- daily_to_monthly(daily_warsaw_pm)
+monthly_gdansk_pm <- daily_to_monthly(daily_gdansk_pm)
+
+# One PM2.5 table with all cities
+monthly_pm <- bind_rows(
+  Krakow = monthly_krakow_pm,
+  Warsaw = monthly_warsaw_pm,
+  Gdansk = monthly_gdansk_pm,
+  .id = "city"
+)
+```
+
+
+#### Weather
+
+Each Open-Meteo file contains location metadata and two stacked tables: hourly wind speed and daily temperature. I loaded the data and read the relevant table from each city's file using `read_wind_speed()` and `read_temp()`.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Load wind speed and temperature data for each city
+krakow_wind_temp <- "data/open-meteo-50.10N19.90E214m.csv"
+warsaw_wind_temp <- "data/open-meteo-52.20N21.00E113m.csv"
+gdansk_wind_temp <- "data/open-meteo-54.40N18.60E10m.csv"
+
+# Reading in data for each city
+krakow_hourly_wind <- read_wind_speed(krakow_wind_temp)
+krakow_daily_temp <- read_temp(krakow_wind_temp)
+
+warsaw_hourly_wind <- read_wind_speed(warsaw_wind_temp)
+warsaw_daily_temp <- read_temp(warsaw_wind_temp)
+
+gdansk_hourly_wind <- read_wind_speed(gdansk_wind_temp)
+gdansk_daily_temp <- read_temp(gdansk_wind_temp)
+```
+
+
+##### Wind Speed
+
+First, for wind speed, I converted each city's hourly values to daily means with `hourly_to_daily_wind()`.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+# Average daily wind speed for each city
+krakow_daily_wind <- hourly_to_daily_wind(krakow_hourly_wind)
+warsaw_daily_wind <- hourly_to_daily_wind(warsaw_hourly_wind)
+gdansk_daily_wind <- hourly_to_daily_wind(gdansk_hourly_wind)
+```
+
+I then classified a day as "calm" if its mean wind speed was below 2 m/s. On the Beaufort scale, this is the lower limit of a "light breeze", described as "Wind felt on face; leaves rustle and small twigs move; ordinary wind vanes move" [@noaa_wind]. A day averaging below this has mostly light or near-calm wind, letting smog build up in still air.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# For Kraków - proportion of days below "calm" wind speed threshold
+prop_calm_days <- sum(krakow_daily_wind$daily_wind_m_s < 2) / nrow(krakow_daily_wind)
+```
+
+The threshold of 2 m/s classifies about 28.8% of Kraków's days as calm. A higher threshold of 3.2 m/s, used in some air-stagnation indices [@horton2012stagnation], classified about 66.3% of days as calm and left little variation between months, so it was used only as a sensitivity check.
+
+`monthly_calm_pct()` flags each day as "calm" and calculates the proportion of calm days in each month.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+# Percent monthly calm days for each city
+krakow_monthly_calm <- monthly_calm_pct(krakow_daily_wind)
+warsaw_monthly_calm <- monthly_calm_pct(warsaw_daily_wind)
+gdansk_monthly_calm <- monthly_calm_pct(gdansk_daily_wind)
+```
+
+##### Temperature
+
+Then, for temperature, I converted each city's daily mean values to monthly means with `daily_to_monthly_temp()`.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+# Monthly average temperature in each city
+krakow_monthly_temp <- daily_to_monthly_temp(krakow_daily_temp)
+warsaw_monthly_temp <- daily_to_monthly_temp(warsaw_daily_temp)
+gdansk_monthly_temp <- daily_to_monthly_temp(gdansk_daily_temp)
+```
+
+#### Combining Weather Data
+
+Finally, I combined the three cities' weather data and joined it to the PM2.5 data by city, year, and month, giving one row per city per month.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Stacking all city wind dataframes into one
+monthly_calm <- bind_rows(
+  Krakow = krakow_monthly_calm,
+  Warsaw = warsaw_monthly_calm,
+  Gdansk = gdansk_monthly_calm,
+  .id = "city"
+)
+
+# Stacking all city temperature dataframes into one
+monthly_temp <- bind_rows(
+  Krakow = krakow_monthly_temp,
+  Warsaw = warsaw_monthly_temp,
+  Gdansk = gdansk_monthly_temp,
+  .id = "city"
+)
+
+# Joining PM2.5 dataframe with all weather dataframes 
+monthly_all <- monthly_pm |>
+  left_join(monthly_calm,     by = c("city", "year", "month")) |>
+  left_join(monthly_temp,     by = c("city", "year", "month"))
+```
+
+#### Analysis Variables
+
+To prepare the data for modeling, I added several variables to the monthly dataset: a date for each month (for plotting), the number of months since the ban (`time`, with September 2019 = 0), a categorical variable for whether the month falls after the ban (`post`), and season. Spring is the reference season in the models, and the cities are ordered Kraków, Warsaw, Gdańsk in all plots and tables.
+
+Each row of the final dataset represents one city in one month (3 cities × 180 months = 540 rows), with that city-month's PM2.5, weather, and time variables. The cleaned .CSV for this data can be found in `output/clean_monthly_data.csv`.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Date of ban in Kraków
+ban_date <- as.Date("2019-09-01")
+
+# Add columns to make analysis easier
+monthly_all <- monthly_all |>
+  mutate(
+    month_start = make_date(year, month, 1), # combine year and month to plot time easier
+    time = interval(ban_date, month_start) %/% months(1), # months since the ban: Sept 2019 = 0
+    post = as.integer(month_start >= ban_date),
+    city = factor(city, levels = c("Krakow", "Warsaw", "Gdansk")),
+    season = case_when(month %in% c(12, 1, 2) ~ "Winter",
+                       month %in% 3:5         ~ "Spring",
+                       month %in% 6:8         ~ "Summer",
+                       month %in% 9:11        ~ "Fall"),
+    season = factor(season, levels = c("Spring", "Summer", "Fall", "Winter")),
+    month_name = factor(month.abb[month], levels = month.abb),   # Jan, Feb, etc. in calendar order
+  )
+```
+
+## Exploratory Analysis
+
+### PM2.5 Over Time
+
+As a first look, Figure 1 below shows the trend of PM2.5 from 2011 to 2025 in Kraków, Warsaw, and Gdańsk. The dashed line marks September 2019, when Kraków's ban on solid-fuel burning took effect.
+
+PM2.5 declined over this time period in all three cities. This analysis aims to determine whether Kraków's PM2.5 fell more after the ban than would be expected from its existing downward trend, the weather, and the changes seen in Warsaw and Gdańsk over the same period.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+monthly_all |>
+  group_by(year, city) |>
+  summarize(avg_yearly_pm25 = mean(pm25, na.rm = TRUE)) |> 
+  ggplot(aes(year, avg_yearly_pm25, color = city)) +
+  geom_line() +
+  geom_vline(xintercept = 2019, linetype = "dashed") +
+  labs(
+        x =  "Year",
+        y = "PM2.5 (µg/m³)",
+        color = "City",
+        title = "Figure 1: PM2.5 vs. Year (2011-2025)"
+    ) +
+  theme_minimal()
+```
+
+### Distribution of PM2.5
+
+As seen in the histograms in Figure 2 below, monthly PM2.5 is very right-skewed in all three cities. Most months fall in a narrow range of low PM2.5 values, with a long tail of months with high PM2.5 values. Gdańsk has the lowest and most concentrated values, Warsaw's are slightly higher and a little more spread out, and Kraków has the most spread out distribution. There are no negative PM2.5 values.
+
+These features (positive PM2.5 values, right skew, and spread that increases with the mean) are reason for the Gamma regression used in the next section.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+monthly_all |> 
+ggplot(aes(x = pm25)) +
+    geom_histogram(fill = "cornflowerblue", color = "white") +
+    facet_wrap(~city) +
+    labs(
+        x = "PM2.5 Concentration (µg/m³)",
+        y = "Number of months",
+        title = "Figure 2: Winter Monthly PM2.5 Concentration in Polish Cities (2011-2025)"
+    ) +
+    theme_minimal()
+```
+
+
+## Statistical Analysis
+
+### Interrupted Time Series with a Gamma GLM
+
+An interrupted time series (ITS) tests whether a trend changes after a specific event. Here, I use it to test whether Kraków's PM2.5 began falling faster after the September 2019 ban than it had been before. I fit the same model to Warsaw and Gdańsk, both of which had no ban, to see whether any change was specific to Kraków or happened across Poland.
+
+Each model estimates the PM2.5 trend before September 2019 and how much that trend changed afterwards, accounting for each month's proportion of calm-wind days, average temperature, and season. To plot a single trend line for Kraków, Warsaw, and Gdańsk, each city's calm-wind proportion and temperature were held at the dataset mean, in fall months.
+
+The `post` coefficient was excluded from the formula to make the fitted trend continuous at September 2019, so that there is no sudden jump in PM2.5 concentrations. This reflects realistically as well, since we would expect PM2.5 levels to gradually decrease after a solid-fuel ban as homes begin replacing their wood and coal boilers over time, instead of PM2.5 immediately dropping overnight.
+
+I fit the ITS as a Gamma generalized linear model (GLM) with a log link, rather than as an ordinary linear regression. A Gamma GLM works for PM2.5 because concentrations are always positive, continuous, and right-skewed, and the spread grows with the mean, as shown in the histograms above. The log link allows for predicted PM2.5 to always remain positive and it means that each coefficient can be read as a percent change.
+
+The model is:
+
+
+$$
+\text{PM2.5}_t \sim \text{Gamma}(\mu_t, \alpha)
+$$
+
+$$
+\log(\mu_t) = \beta_0 + \beta_1\,t + \beta_2\,(t \times \text{Post}_t)
++ \beta_3\,\text{Calm}_t + \beta_4\,\text{Temp}_t
++ \beta_5\,\text{Summer}_t + \beta_6\,\text{Fall}_t + \beta_7\,\text{Winter}_t
+$$
+
+The variables and coefficients of the ITS model are defined below:
+
+| Term | Definition |
+|---|---|
+| $\text{PM2.5}_t$ | Observed mean PM2.5 concentration (µg/m³) in month $t$|
+| $\mu_t$ | Expected PM2.5 (µg/m³) predicted by the model, in month $t$ |
+| $\alpha$ | The shape parameter, which controls how spread out PM2.5 is around $\mu_t$|
+| $t$ | Months since the ban. $t = 0$ is September 2019 (January 2011 = −104, December 2025 = 75) |
+| $\text{Post}_t$ | 1 if month $t$ is September 2019 or later, 0 otherwise |
+| $\text{Calm}_t$ | Proportion of days in month $t$ with mean wind speed < 2 m/s |
+| $\text{Temp}_t$ | Mean temperature (°C) in month $t$ |
+| $\text{Summer}_t$, $\text{Fall}_t$, $\text{Winter}_t$ | 1 if month $t$ is in that season, 0 otherwise (spring is the reference) |
+
+: Variables in the ITS model
+
+<br>
+
+Because the model uses a log link, each coefficient converts to a percent change in PM2.5 as $(e^{\beta} - 1) \times 100$ per month and $(e^{12\beta} - 1) \times 100$ per year.
+
+| Coefficient | Meaning |
+|---|---|
+| $\beta_0$ | Log of the expected PM2.5 at $t = 0$ in a spring month at 0°C with no calm-wind days ($e^{\beta_0}$ has units µg/m³) |
+| $\beta_1$ | Monthly percentage trend in PM2.5 *before* the ban |
+| $\beta_2$ | Change in the monthly percentage trend *after* the ban (post-ban trend: $\beta_1 + \beta_2$)|
+| $\beta_3$ | Percent change in PM2.5 when the calm-wind day proportion goes from 0 to 1 |
+| $\beta_4$ | Percent change in PM2.5 per 1°C warmer |
+| $\beta_5, \beta_6, \beta_7$ | Percent difference from spring, at the same temperature and calm-wind day proportion |
+
+: Coefficients in the ITS model
+
+<br>
+
+
+### Hypotheses
+
+*For each city*:
+
+- $H_0$: $\beta_2 = 0$. There is no change in the monthly trend in PM2.5 after September 2019.
+- $H_A$: $\beta_2 \neq 0$. There is a change in the monthly trend in PM2.5 after September 2019.
+
+*Comparing the cities*:
+
+- $H_0$: $\beta_{2, \text{Kraków}} = \beta_{2, \text{Warsaw}} = \beta_{2, \text{Gdańsk}}$. All three cities' monthly PM2.5 trends changed by the same amount.
+- $H_A$: $\beta_{2, \text{Kraków}}$ is more negative than $\beta_{2, \text{Warsaw}}$ and $\beta_{2, \text{Gdańsk}}$. Kraków's PM2.5 began falling faster after September 2019 than PM2.5 in the comparison cities.
+
+### Results
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+# Data for each city
+krakow <- monthly_all |> filter(city == "Krakow")
+warsaw <- monthly_all |> filter(city == "Warsaw")
+gdansk <- monthly_all |> filter(city == "Gdansk")
+
+# ITS formula
+its_formula_glm <- pm25 ~ time + time:post + prop_calm_days + monthly_avg_temp + season
+
+# Fit Gamma GLM to each city
+its_krakow_glm <- glm(its_formula_glm, family = Gamma(link = "log"), data = krakow)
+its_warsaw_glm <- glm(its_formula_glm, family = Gamma(link = "log"), data = warsaw)
+its_gdansk_glm <- glm(its_formula_glm, family = Gamma(link = "log"), data = gdansk)
+
+# Prediction grids and predictions for each city
+pm25_grid_krakow <- pred_grid(krakow) 
+pm25_grid_warsaw <- pred_grid(warsaw)
+pm25_grid_gdansk <- pred_grid(gdansk)
+
+# Predictions for each city
+pm25_pred_krakow <- pm25_grid_krakow |> 
+  mutate(pm25 = predict(its_krakow_glm, newdata = pm25_grid_krakow, type = "response"))
+
+pm25_pred_warsaw <- pm25_grid_warsaw |> 
+  mutate(pm25 = predict(its_warsaw_glm, newdata = pm25_grid_warsaw, type = "response"))
+
+pm25_pred_gdansk <- pm25_grid_gdansk |> 
+  mutate(pm25 = predict(its_gdansk_glm, newdata = pm25_grid_gdansk, type = "response"))
+
+# Stack all predicition tibbles into one
+city_preds <- bind_rows(
+  Krakow = pm25_pred_krakow,
+  Warsaw = pm25_pred_warsaw,
+  Gdansk = pm25_pred_gdansk,
+  .id = "city"
+) |> 
+  mutate(city = factor(city, c("Krakow", "Warsaw", "Gdansk"))) # keeping the same order
+
+# Visualize the model across time for a given set of predictor values (typical values)
+ggplot(city_preds, aes(x = time, y = pm25, color = city, linetype = factor(post))) +
+  geom_line() +
+  labs(
+    x = "Months since September 2019",
+    y = "Mean PM2.5 (µg/m³)",
+    color = "City",
+    linetype = "Period",
+    title = "Figure 3: Fitted PM2.5 trends before and after September 2019, by city"
+  ) +
+    geom_vline(xintercept = 0, linetype = "dotted") +
+  scale_linetype_manual(
+    values = c("0" = "solid", "1" = "dashed"),
+    labels = c("0" = "Before Sept 2019", "1" = "After Sept 2019")
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+#| tbl-cap: "ITS results: change in PM2.5 trend after September 2019, by city"
+
+# ITS results dataframe
+its_results <- bind_rows(
+  its_row("Krakow", its_krakow_glm),
+  its_row("Warsaw", its_warsaw_glm),
+  its_row("Gdansk", its_gdansk_glm)
+)
+
+# Print table
+knitr::kable(its_results, 
+             align = "c",
+             row.names = FALSE,
+             col.names = c("City",
+                           "$\\beta_2$ (log scale)",
+                           "Change in trend (% per year)",
+                           "95% CI (% per year)",
+                           "p-value"))
+```
+
+<br>
+
+After the ban took effect in September 2019, Kraków's PM2.5 trend became steeper by about **7.5% per year** (95% CI: −10.6% to −4.2%). Over the same period, Warsaw's trend became steeper by about 1.4% per year (95% CI: −4.3% to 1.6%), while Gdańsk's trend became slightly less steep, by about 0.9% per year (95% CI: −3.4% to 5.3%). These are visualized in Figure 3.
+
+Kraków's confidence interval does not contain 0, and its estimate has a significant p-value (< 0.001), while Warsaw's and Gdańsk's confidence intervals do contain 0 and their p-values are not significant (> 0.05). Therefore, we reject the null hypothesis for Kraków: there is a change in the monthly PM2.5 trend after the ban in September 2019. The same cannot be said for Warsaw and Gdańsk, so we fail to reject their null hypotheses.
+
+```{r}
+#| message: false
+#| warning: false
+#| code-fold: true
+
+# Plot CIs for time:post coefficient
+time_post_coefs <- c(
+coef(its_krakow_glm)["time:post"],
+coef(its_warsaw_glm)["time:post"],
+coef(its_gdansk_glm)["time:post"]
+)
+
+# Create tibble of each city's time:post estimate and CIs
+time_post_cis <- bind_rows(
+  confint(its_krakow_glm, "time:post"),
+  confint(its_warsaw_glm, "time:post"),
+  confint(its_gdansk_glm, "time:post")
+) |> 
+  as_tibble() |> 
+  set_names(c("time_post_lwr", "time_post_upr")) |> 
+  mutate(city = factor(c("Krakow", "Warsaw", "Gdansk"), levels = c("Krakow", "Warsaw", "Gdansk")), # keeping the same order
+  time_post_est = time_post_coefs)
+
+# Plot CIs
+ggplot(time_post_cis, aes(x = time_post_est, xmin = time_post_lwr, xmax = time_post_upr, y = city, color = city)) +
+  geom_pointrange(show.legend = FALSE) +
+  geom_vline(xintercept = 0, linetype = "dotted") +
+  scale_y_discrete(limits = rev) +
+  labs(
+    x = "Change in monthly PM2.5 trend after September 2019 (log scale)",
+    y = NULL,
+    title = "Figure 4: Change in PM2.5 trend after September 2019, by city",
+    subtitle = "Points show estimates and lines show 95% confidence intervals"
+  ) +
+  theme_minimal()
+```
+
+
+<br>
+
+Figure 4 above shows that Kraków's confidence interval barely overlaps with Warsaw's and does not overlap with Gdańsk's. This suggests that Kraków's PM2.5 began falling faster after September 2019 than PM2.5 in cities without a ban.
+
+
+## Discussion
+
+These results suggest that Kraków's air quality improved faster after the 2019 solid-fuel ban than it would have without it. Kraków's PM2.5 levels were already declining before the ban, but the downward trend steepened significantly after September 2019, while the trends in Warsaw and Gdańsk, which had no ban, did not change significantly.
+
+This pattern fits what the ban was meant to do. Home heating with coal and wood is a major source of PM2.5 in Polish cities, so removing it should lower PM2.5 in Kraków specifically. The comparison cities support this -- national changes during this period, such as COVID-19 lockdowns, the Clean Air Programme, and the long-term shift away from coal heating, would have affected Warsaw and Gdańsk as well as Kraków. Because their trends did not change significantly, these national factors are unlikely to explain Kraków's faster decline on their own.
+
+However, the comparison cities can't rule out changes that only affected Kraków. The most important change is the switch to a different monitoring station in 2020–2022, right after the ban. Also, earlier regional policies, such as Małopolska's 2017 anti-smog resolution, may also have contributed since some households could have replaced their boilers before the ban took effect. The change in Kraków's trend may therefore reflect more than the ban alone.
+
+## Limitations
+
+This analysis has several limitations that should be considered when interpreting the results.
+
+1. **Spatial coverage**. The PM2.5 measurements come from a single station in each city, so they may not reflect actual pollution levels across the entire city. Neighborhoods closer to busy roads or industrial buildings with more coal heating may have higher levels, or changed differently after the ban.
+
+2. **Short post-ban period**. There are few post-ban years to compare to the pre-ban years, since the ban happened in late 2019. Only about six post-ban years exist at the time of this analysis, compared to many more pre-ban years. A longer post-ban period would give more precise estimates of how the trend changed.
+
+3. **Station switch in Kraków**. There was no data from the ul. Bujaka station from 2020-2022, so I used data from the os. Piastów station for those years. These stations are in different parts of the city, and may be affected by different amounts of pollution from different local sources. Because the switch happened right after the ban, any difference between the stations could possibly appear as a change in Kraków's trend.
+
+4. **Other changes at the same time**. National efforts such as the Clean Air Programme and the long-term decrease in coal and wood heating reduced PM2.5 during this period as well. COVID-19 lockdowns in 2020 also changed traffic, industry, and home heating, as people spent more time at home. The comparison cities help distinguish these national changes from the ban, but they can't fully rule out changes that only happened in Kraków.
+
+5. **Limited number of comparison cities**. Only two comparison cities were used, and each one was modeled separately. The comparison of each city's monthly PM2.5 trend was based on their confidence intervals rather than a statistical test.
+
+6. **Weather data.** The weather variables come from reanalysis models rather than local weather stations, so they may not capture local conditions such as Kraków's position in the Vistula valley, where still air traps pollution.
+
+
+## Conclusion
+
+My Dziadek's coal boiler was one of thousands like it in southern Poland, and combined their smoke made Kraków one of the most polluted cities in Europe. This project asked whether Kraków's 2019 ban on burning coal and wood for home heating changed that.
+
+The results suggest it did. After accounting for weather, season, and the already downward trend, Kraków's PM2.5 began falling about 7.5% faster per year after the ban took effect. Over the same period, the trends in Warsaw and Gdańsk, which had no ban, did not change significantly. This doesn't prove the ban caused the improvement, but it is the pattern we would expect if it worked.
+
+These results for Kraków suggest that targeting household coal and wood burning can make a noticeable difference to a city's air pollution levels. With the rest of Małopolska now required to replace its oldest boilers, and many Polish homes still heating the way my grandparents did, this is an reassuring sign for the air my family, and the rest of the Polish population, breathe every year.
+
+
+## Acknowledgments
+
+This project was completed for [EDS 222: Statistics for Environmental Data Science](https://eds-222-stats-f26.github.io/) in the Master of Environmental Data Science Program at UC Santa Barbara.
+
+Thank you to Max Czapanskiy and Sloane Stephenson for their guidance and feedback throughout this project.
+
+
