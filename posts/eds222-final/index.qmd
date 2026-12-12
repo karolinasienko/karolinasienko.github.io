@@ -1,7 +1,7 @@
 ---
 title: "The Impact of Kraków's Solid-Fuel Ban on PM2.5"
 description: "Comparing PM2.5 trends in Kraków, Warsaw, and Gdańsk before and after Kraków's 2019 ban on burning coal and wood for heating"
-date: 12-11-2026
+date: 12-12-2026
 author: "Karolina Sienko"
 categories: [R, MEDS, Statistical Analysis]
 bibliography: references.bib

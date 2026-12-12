@@ -10,12 +10,15 @@ $cream: #f8f4ec;
 $cream2: #FEFBEA;
 $grey: #504847;
 $blue: #7292ba;
+$dark-blue: #5f7999;
 $brown: #7d6145;
 $granite: #92898A;
 $deep-teal: #5F7470;
 $dusty-taupe: #96897b;
 $stone-brown: #4a3f32;
 $dark-brown: #3a3228;
+$olivetone: #747028;
+$code-bg: #f1e7dc;
 
 
 // Assign to Quarto Sass variables
@@ -26,8 +29,8 @@ $body-bg: $cream;    // page background
 $body-color: $dark-brown;        // page text
 $footer-bg: $light-green;        // footer background
 $link-color: $dark-olive-green;      // hyperlinks
-$code-bg: $cream;          // inline code background
-$code-color: $olive-green;      // inline code text
+$code-bg: $code-bg;          // inline code background
+$code-color: $dark-blue;      // inline code text
 
 
 
