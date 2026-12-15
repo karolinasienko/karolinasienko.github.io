@@ -6,6 +6,8 @@ project:
 website:
   title: "Karolina Sienko"
   site-url: "https://karolinasienko.github.io"
+  page-footer: 
+    left: "© 2026 Karolina Sienko"
   navbar:
     right:
       - href: index.qmd

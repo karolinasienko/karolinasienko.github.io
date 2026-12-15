@@ -2,7 +2,7 @@
 title: "The Hidden Biases in U.S. Air Quality Monitoring"
 description: "Air quality monitoring gaps and bias, and their implications for environmental justice"
 date: 11-26-2026
-categories: [Quarto, R, MEDS, Environmental Justice]
+categories: [R, MEDS, Environmental Justice]
 bibliography: references.bib
 citation:
     url: https://karolinasienko.github.io/posts/2026-11-17-eds242-final/

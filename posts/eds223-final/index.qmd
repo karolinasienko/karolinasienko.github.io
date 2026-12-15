@@ -12,7 +12,7 @@ execute:
   eval: true
   warning: false
   message: false
-code-fold: false
+code-fold: true
 ---
 
 ![Source: [Unsplash](https://unsplash.com/photos/aerial-view-cargo-tanker-moored-in-the-bay-near-the-farm-for-growing-fish-5-F1d_ZNY7Y)](../../images/aquaculture.avif)

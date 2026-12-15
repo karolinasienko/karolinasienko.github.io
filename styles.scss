@@ -6,31 +6,36 @@ $darker-green: #4d5542;
 $light-green: #aec09f;
 $olive-green: #a7a65f;
 $dark-olive-green: #83824a;
+$white: #f9f9f9;
 $cream: #f8f4ec;
 $cream2: #FEFBEA;
+$dark-cream: #f1e7dc;
 $grey: #504847;
 $blue: #7292ba;
 $dark-blue: #5f7999;
 $brown: #7d6145;
 $granite: #92898A;
 $deep-teal: #5F7470;
+$light-taupe: #a58f78;
 $dusty-taupe: #96897b;
+$dark-taupe: #7e6e5d;
+$darker-taupe: #685642;
 $stone-brown: #4a3f32;
 $dark-brown: #3a3228;
 $olivetone: #747028;
-$code-bg: #f1e7dc;
+
 
 
 // Assign to Quarto Sass variables
-$navbar-bg: $olive-green;        // navbar background
+$navbar-bg: $darker-taupe;        // navbar background
 $navbar-fg: $cream;   // navbar text/icons
-$navbar-hl: $darker-green;       // navbar hover highlight
+$navbar-hl: $light-taupe;       // navbar hover highlight
 $body-bg: $cream;    // page background
 $body-color: $dark-brown;        // page text
-$footer-bg: $light-green;        // footer background
-$link-color: $dark-olive-green;      // hyperlinks
-$code-bg: $code-bg;          // inline code background
-$code-color: $dark-blue;      // inline code text
+$footer-bg: $darker-taupe;        // footer background
+$link-color: $light-taupe;      // hyperlinks
+$code-bg: $dark-cream;          // inline code background
+$code-color: $dark-olive-green;      // inline code text
 
 
 
